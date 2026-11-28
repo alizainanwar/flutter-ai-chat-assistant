@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../controllers/chat_controller.dart';
+import '../widgets/chat_input.dart';
+import '../widgets/message_bubble.dart';
+
+/// Main chat screen. Stateless — all state lives in ChatController.
+class ChatScreen extends StatelessWidget {
+  const ChatScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<ChatController>();
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('AI Chat Assistant'),
+        backgroundColor: Colors.teal,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            tooltip: 'Clear chat',
+            onPressed: c.clearChat,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: Obx(
+              () => ListView.builder(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                itemCount:
+                    c.messages.length + (c.isTyping.value ? 1 : 0),
+                itemBuilder: (context, index) {
+                  if (index == c.messages.length) {
+                    return const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text(
+                        'Assistant is typing...',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    );
+                  }
+                  return MessageBubble(c.messages[index]);
+                },
+              ),
+            ),
+          ),
+          ChatInput(
+            controller: c.inputController,
+            onSend: c.sendMessage,
+          ),
+        ],
+      ),
+    );
+  }
+}
