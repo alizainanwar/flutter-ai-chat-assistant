@@ -1,5 +1,4 @@
 import 'package:google_generative_ai/google_generative_ai.dart';
-
 import '../models/chat_message.dart';
 
 /// Talks to Google Gemini (model gemini-3.5-flash).
@@ -11,7 +10,7 @@ import '../models/chat_message.dart';
 /// (https://aistudio.google.com) below. The key stays on your
 /// device only — never commit a real key to GitHub.
 class GeminiService {
-  /// TODO: replace with your own free Gemini API key.
+ 
   static const apiKey = 'YOUR_GEMINI_API_KEY';
 
   late final GenerativeModel _model;
