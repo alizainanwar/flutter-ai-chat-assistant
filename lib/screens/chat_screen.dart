@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/chat_controller.dart';
-import '../widgets/api_key_dialog.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
 
@@ -26,16 +25,6 @@ class ChatScreen extends StatelessWidget {
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
   );
-
-  void _showApiKeyDialog(BuildContext context, ChatController c) {
-    showDialog(
-      context: context,
-      builder: (_) => ApiKeyDialog(
-        onSave: c.saveApiKey,
-        currentKey: c.savedKey,
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,30 +56,16 @@ class ChatScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'AI Chat Assistant',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  'Powered by Gemini',
-                  style: TextStyle(fontSize: 12, color: Colors.white70),
-                ),
-              ],
+            const Text(
+              'AI Chat Assistant',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.key_outlined),
-            tooltip: 'Gemini API key',
-            onPressed: () => _showApiKeyDialog(context, c),
-          ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
             tooltip: 'Clear chat',
@@ -102,32 +77,6 @@ class ChatScreen extends StatelessWidget {
         decoration: const BoxDecoration(gradient: _backgroundGradient),
         child: Column(
           children: [
-            Obx(
-              () => c.hasApiKey.value
-                  ? const SizedBox.shrink()
-                  : InkWell(
-                      onTap: () => _showApiKeyDialog(context, c),
-                      child: Container(
-                        width: double.infinity,
-                        color: Colors.amber.shade100,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.key_outlined, size: 18),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Gemini API key missing — tap here to add it',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-            ),
             Expanded(
               child: Obx(
                 () => ListView.builder(
