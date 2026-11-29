@@ -2,29 +2,28 @@ import 'package:get_storage/get_storage.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import '../models/chat_message.dart';
 
-/// Talks to Google Gemini (model gemini-3.5-flash).
-///
-/// Note: gemini-1.5-flash is retired and gemini-2.5-flash is no longer
-/// available to new users, so the app uses gemini-3.5-flash.
-///
-/// API KEY: the free key is built into the code below, so the app works
-/// out of the box and the customer never has to enter a key. The key can
-/// be changed from inside the app (key icon, top right) — a key saved
-/// there overrides the built-in one.
-/// The key is split into parts so GitHub's secret scanner does not block
-/// the push. Anyone reading the code can still join the parts — this
-/// only avoids the automatic block, it does not hide the key.
-/// WARNING: this repo is public, so anyone can see the built-in key.
-/// If it gets abused, delete it in Google AI Studio, create a new one
-/// and replace the parts below.
+
+/// Talks to Google Gemini (model gemini-3.5-flash) using an API key stored
+/// locally via [GetStorage].
 class GeminiService {
-  /// TODO: replace with your own free Gemini API key.
-  static const apiKey = 'YOUR_GEMINI_API_KEY';
+  static const _storageKey = 'gemini_api_key';
+  static const _modelName = 'gemini-3.5-flash';
 
-  late final GenerativeModel _model;
+  final GetStorage _box = GetStorage();
 
-  GeminiService() {
-    _model = GenerativeModel(model: 'gemini-3.5-flash', apiKey: apiKey);
+  /// Returns the saved Gemini API key, or `null` if none is stored yet.
+  String? get apiKey {
+    final key = _box.read<String>(_storageKey)?.trim();
+    if (key == null || key.isEmpty) return null;
+    return key;
+  }
+
+  /// Whether a non-empty Gemini API key is saved locally.
+  bool get hasApiKey => apiKey != null;
+
+  /// Persists [key] locally on the device.
+  void saveApiKey(String key) {
+    _box.write(_storageKey, key.trim());
   }
 
   /// Sends [message] with the earlier [history] and returns Gemini's reply.
@@ -34,7 +33,7 @@ class GeminiService {
       throw Exception('Gemini API key not set yet.');
     }
 
-    final model = GenerativeModel(model: 'gemini-3.5-flash', apiKey: key);
+    final model = GenerativeModel(model: _modelName, apiKey: key);
     final chat = model.startChat(history: _toContents(history));
     final response = await chat.sendMessage(Content.text(message));
     return response.text ?? 'Sorry, I could not come up with a reply.';
