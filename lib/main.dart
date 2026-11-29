@@ -3,8 +3,10 @@ import 'package:get/get.dart';
 
 import 'controllers/chat_controller.dart';
 import 'screens/chat_screen.dart';
+import 'services/gemini_service.dart';
 
 void main() {
+  Get.put(GeminiService());
   Get.put(ChatController());
   runApp(const MyApp());
 }
