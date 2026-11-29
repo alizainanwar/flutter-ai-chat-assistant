@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/chat_controller.dart';
+import '../widgets/animated_background.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
 
@@ -12,34 +13,11 @@ import '../widgets/message_bubble.dart';
 class ChatScreen extends StatelessWidget {
   const ChatScreen({super.key});
 
-  static const _backgroundGradient = LinearGradient(
-    colors: [
-      Color(0xFF1E1B4B),
-      Color(0xFF4C1D95),
-      Color(0xFF831843),
-    ],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
   static const _appBarGradient = LinearGradient(
     colors: [Color(0xFF312E81), Color(0xFF7C3AED)],
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
   );
-
-  static Widget _glowBlob(double size, Color color) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color.withOpacity(0.35), color.withOpacity(0)],
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,55 +73,40 @@ class ChatScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Stack(
-        children: [
-          Container(
-            decoration: const BoxDecoration(gradient: _backgroundGradient),
-          ),
-          Positioned(
-            top: -80,
-            right: -60,
-            child: _glowBlob(300, const Color(0xFF8B5CF6)),
-          ),
-          Positioned(
-            bottom: 120,
-            left: -80,
-            child: _glowBlob(280, const Color(0xFFD946EF)),
-          ),
-          Column(
-            children: [
-              Expanded(
-                child: Obx(
-                  () => ListView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount:
-                        c.messages.length + (c.isTyping.value ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == c.messages.length) {
-                        return const Padding(
-                          padding: EdgeInsets.only(
-                            left: 48,
-                            top: 4,
-                            bottom: 4,
-                          ),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: _TypingDots(),
-                          ),
-                        );
-                      }
-                      return MessageBubble(c.messages[index]);
-                    },
-                  ),
+      body: AnimatedBackground(
+        child: Column(
+          children: [
+            Expanded(
+              child: Obx(
+                () => ListView.builder(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount:
+                      c.messages.length + (c.isTyping.value ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == c.messages.length) {
+                      return const Padding(
+                        padding: EdgeInsets.only(
+                          left: 48,
+                          top: 4,
+                          bottom: 4,
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _TypingDots(),
+                        ),
+                      );
+                    }
+                    return MessageBubble(c.messages[index]);
+                  },
                 ),
               ),
-              ChatInput(
-                controller: c.inputController,
-                onSend: c.sendMessage,
-              ),
-            ],
-          ),
-        ],
+            ),
+            ChatInput(
+              controller: c.inputController,
+              onSend: c.sendMessage,
+            ),
+          ],
+        ),
       ),
     );
   }
