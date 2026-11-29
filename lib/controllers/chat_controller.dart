@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../models/chat_message.dart';
+import '../services/gemini_service.dart';
 
-/// Holds the chat state. Day 1: local demo replies only.
-/// Day 2 wires this to the Gemini API service.
+/// Holds the chat state. Day 2: real replies from the Gemini API service.
 class ChatController extends GetxController {
+  final _gemini = Get.find<GeminiService>();
+
   final messages = <ChatMessage>[].obs;
   final inputController = TextEditingController();
   final isTyping = false.obs;
@@ -25,22 +27,28 @@ class ChatController extends GetxController {
     final text = inputController.text.trim();
     if (text.isEmpty) return;
     inputController.clear();
+    final history = List<ChatMessage>.from(messages);
     messages.add(ChatMessage(text: text, isUser: true));
-    _demoReply();
+    _askGemini(text, history);
   }
 
-  /// Temporary demo reply until Gemini is connected on Day 2.
-  Future<void> _demoReply() async {
+  /// Asks Gemini for a reply. Typing indicator stays on until done.
+  Future<void> _askGemini(String text, List<ChatMessage> history) async {
     isTyping.value = true;
-    await Future.delayed(const Duration(seconds: 1));
-    isTyping.value = false;
-    messages.add(
-      ChatMessage(
-        text:
-            'Demo reply — connect the Gemini API key on Day 2 and I will answer for real.',
-        isUser: false,
-      ),
-    );
+    try {
+      final reply = await _gemini.sendMessage(text, history);
+      messages.add(ChatMessage(text: reply, isUser: false));
+    } catch (_) {
+      messages.add(
+        ChatMessage(
+          text:
+              'Sorry, I could not reach Gemini right now. Please check your API key and internet connection, then try again.',
+          isUser: false,
+        ),
+      );
+    } finally {
+      isTyping.value = false;
+    }
   }
 
   void clearChat() {

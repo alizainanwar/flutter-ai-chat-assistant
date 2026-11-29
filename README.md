@@ -10,7 +10,7 @@ Chat with Google Gemini AI in a clean, minimal Flutter app.
 
 ## 4-Day Plan
 - [x] **Day 1:** Project setup, ChatMessage model, chat UI (Stateless + GetX, custom widgets)
-- [ ] **Day 2:** Gemini API service + real AI replies (needs API key)
+- [x] **Day 2:** Gemini API service + real AI replies (needs API key — see Setup)
 - [ ] **Day 3:** Local storage (GetStorage) — chat history persists
 - [ ] **Day 4:** Suggested prompts, polish, final README
 
@@ -21,5 +21,5 @@ Chat with Google Gemini AI in a clean, minimal Flutter app.
 
 ## Setup
 1. Get a free Gemini API key from Google AI Studio.
-2. Add it on Day 2 (see Gemini service).
+2. Paste it into `GeminiService.apiKey` in `lib/services/gemini_service.dart` (never commit a real key).
 3. `flutter pub get` then `flutter run`
