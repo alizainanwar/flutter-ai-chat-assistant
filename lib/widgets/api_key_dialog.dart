@@ -49,7 +49,7 @@ class _ApiKeyDialogState extends State<ApiKeyDialog> {
             controller: _keyController,
             obscureText: !_showKey,
             decoration: InputDecoration(
-              hintText: 'AIza...',
+              hintText: 'Your Gemini API key',
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 icon: Icon(

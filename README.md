@@ -4,13 +4,13 @@ Chat with Google Gemini AI in a clean, minimal Flutter app.
 
 ## Features
 - Chat UI with user / assistant message bubbles
-- Gemini AI replies (from Day 2) — key is entered inside the app (key icon, top right) and saved on the device only, never in code
+- Gemini AI replies (from Day 2) — free key is built into the code, so the app works out of the box; the key can be changed from inside the app (key icon, top right)
 - Chat history saved locally (from Day 3)
 - Clear chat, typing indicator
 
 ## 4-Day Plan
 - [x] **Day 1:** Project setup, ChatMessage model, chat UI (Stateless + GetX, custom widgets)
-- [x] **Day 2:** Gemini API service + real AI replies (key entered in the app — see Setup)
+- [x] **Day 2:** Gemini API service + real AI replies (key built into the code — see Setup)
 - [ ] **Day 3:** Local storage (GetStorage) — chat history persists
 - [ ] **Day 4:** Suggested prompts, polish, final README
 
@@ -20,6 +20,7 @@ Chat with Google Gemini AI in a clean, minimal Flutter app.
 - Repeated UI built as custom reusable widgets first (`MessageBubble`, `ChatInput`)
 
 ## Setup
-1. Get a free Gemini API key from Google AI Studio.
-2. Run the app, tap the key icon (top right) and paste the key. It is saved on your device only (GetStorage) — never in code, never committed to GitHub.
-3. `flutter pub get` then `flutter run`
+1. No setup needed — the free Gemini API key is already in the code (`GeminiService` in `lib/services/gemini_service.dart`), so the app works out of the box. To use a different key, tap the key icon in the app (top right).
+2. `flutter pub get` then `flutter run`
+
+> Note: this repo is public, so the built-in key is visible to anyone. If it gets abused, delete it in Google AI Studio and replace the value in the code.
