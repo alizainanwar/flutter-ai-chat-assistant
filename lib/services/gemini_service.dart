@@ -2,7 +2,10 @@ import 'package:google_generative_ai/google_generative_ai.dart';
 
 import '../models/chat_message.dart';
 
-/// Talks to Google Gemini (model gemini-1.5-flash).
+/// Talks to Google Gemini (model gemini-3.5-flash).
+///
+/// Note: gemini-1.5-flash is retired and gemini-2.5-flash is no longer
+/// available to new users, so the app uses gemini-3.5-flash.
 ///
 /// API KEY: paste your free key from Google AI Studio
 /// (https://aistudio.google.com) below. The key stays on your
@@ -14,7 +17,7 @@ class GeminiService {
   late final GenerativeModel _model;
 
   GeminiService() {
-    _model = GenerativeModel(model: 'gemini-1.5-flash', apiKey: apiKey);
+    _model = GenerativeModel(model: 'gemini-3.5-flash', apiKey: apiKey);
   }
 
   /// Sends [message] with the earlier [history] and returns Gemini's reply.
