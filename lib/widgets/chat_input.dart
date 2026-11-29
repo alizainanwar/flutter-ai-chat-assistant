@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Message input row: frosted glass field + gradient send button.
+/// Message input row: dark frosted glass field + glowing gradient button.
 class ChatInput extends StatelessWidget {
   const ChatInput({
     super.key,
@@ -12,7 +12,7 @@ class ChatInput extends StatelessWidget {
   final VoidCallback onSend;
 
   static const _sendGradient = LinearGradient(
-    colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+    colors: [Color(0xFF8B5CF6), Color(0xFFD946EF)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -23,12 +23,12 @@ class ChatInput extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 12),
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.65),
+        color: Colors.white.withOpacity(0.08),
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: Colors.white.withOpacity(0.8)),
+        border: Border.all(color: Colors.white.withOpacity(0.14)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withOpacity(0.3),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -39,6 +39,8 @@ class ChatInput extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
+              style: const TextStyle(color: Colors.white),
+              cursorColor: const Color(0xFFA78BFA),
               decoration: const InputDecoration(
                 hintText: 'Ask anything...',
                 hintStyle: TextStyle(color: Color(0xFF94A3B8)),
@@ -58,8 +60,8 @@ class ChatInput extends StatelessWidget {
                 gradient: _sendGradient,
                 boxShadow: [
                   BoxShadow(
-                    color: Color(0x446366F1),
-                    blurRadius: 10,
+                    color: Color(0x66D946EF),
+                    blurRadius: 12,
                     offset: Offset(0, 4),
                   ),
                 ],
