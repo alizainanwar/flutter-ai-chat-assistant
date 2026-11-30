@@ -21,11 +21,9 @@ class ChatSidebar extends StatelessWidget {
     final c = Get.find<ChatController>();
     final colors = AppColors.of(context);
     return Container(
-      color: colors.background,
       decoration: BoxDecoration(
-        border: Border(
-          right: BorderSide(color: colors.border, width: 1),
-        ),
+        color: colors.background,
+        border: Border(right: BorderSide(color: colors.border, width: 1)),
       ),
       child: SafeArea(
         child: Column(
@@ -83,10 +81,7 @@ class ChatSidebar extends StatelessWidget {
                         session.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colors.text,
-                          fontSize: 14,
-                        ),
+                        style: TextStyle(color: colors.text, fontSize: 14),
                       ),
                       selected: isActive,
                       selectedTileColor: colors.selectedTile,
