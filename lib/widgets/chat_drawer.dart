@@ -13,7 +13,7 @@ class ChatDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Get.find<ChatController>();
     return Drawer(
-      backgroundColor: const Color(0xFF17181C),
+      backgroundColor: const Color(0xFF0F1115),
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -28,7 +28,7 @@ class ChatDrawer extends StatelessWidget {
                 icon: const Icon(Icons.add, size: 20),
                 label: const Text('New chat'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF7C3AED),
+                  backgroundColor: const Color(0xFF2563EB),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
@@ -76,7 +76,7 @@ class ChatDrawer extends StatelessWidget {
                         ),
                       ),
                       selected: isActive,
-                      selectedTileColor: Colors.white.withOpacity(0.08),
+                      selectedTileColor: const Color(0xFF1C1F26),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),

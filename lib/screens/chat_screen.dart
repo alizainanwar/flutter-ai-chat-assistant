@@ -8,7 +8,8 @@ import '../widgets/chat_drawer.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
 
-/// Main chat screen, clean solid dark style — no gradients.
+/// Main chat screen, Premium Dark Blue style — no gradients.
+/// White AI bubbles, blue user bubbles.
 /// Stateless — all state lives in ChatController.
 class ChatScreen extends StatelessWidget {
   const ChatScreen({super.key});
@@ -20,8 +21,11 @@ class ChatScreen extends StatelessWidget {
       drawer: const ChatDrawer(),
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: const Color(0xFF17181C),
+        backgroundColor: const Color(0xFF0F1115),
         foregroundColor: Colors.white,
+        shape: const Border(
+          bottom: BorderSide(color: Color(0xFF1F232B), width: 1),
+        ),
         title: Row(
           children: [
             Container(
@@ -29,7 +33,7 @@ class ChatScreen extends StatelessWidget {
               height: 38,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(0xFF7C3AED),
+                color: Color(0xFF2563EB),
               ),
               child: const Icon(
                 Icons.auto_awesome,
@@ -56,7 +60,7 @@ class ChatScreen extends StatelessWidget {
         ],
       ),
       body: Container(
-        color: const Color(0xFF0F1013),
+        color: const Color(0xFF0F1115),
         child: Column(
           children: [
             Expanded(
@@ -137,7 +141,7 @@ class _TypingDotsState extends State<_TypingDots>
         width: 7,
         height: 7,
         decoration: const BoxDecoration(
-          color: Color(0xFFA78BFA),
+          color: Color(0xFF2563EB),
           shape: BoxShape.circle,
         ),
       ),
@@ -149,9 +153,8 @@ class _TypingDotsState extends State<_TypingDots>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF1F2126),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF2E3038)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

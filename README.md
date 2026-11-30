@@ -5,7 +5,7 @@ Chat with Google Gemini AI in a clean, minimal Flutter app.
 ## Features
 - Chat UI with user / assistant message bubbles
 - Gemini AI replies (from Day 2) — free key is built into the code, so the app works out of the box
-- Clean solid dark UI — no gradients: solid violet accents, flat bubbles, animated messages, typing dots, timestamps
+- Premium Dark Blue UI — dark background, white AI bubbles, blue user bubbles, blue accents, animated messages, typing dots, timestamps
 - Chat history saved locally (from Day 3)
 - Sidebar with many chats, ChatGPT style — New chat, switch between chats, delete a chat; each chat saved separately, title from its first message
 - Delete chat, typing indicator

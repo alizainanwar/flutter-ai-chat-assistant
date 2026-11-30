@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../models/chat_message.dart';
 
-/// One chat bubble, clean solid style — no gradients.
-/// User messages on the right (solid violet),
-/// assistant messages on the left (solid dark grey).
+/// One chat bubble, Premium Dark Blue style — no gradients.
+/// User messages on the right (solid blue),
+/// assistant messages on the left (solid white).
 class MessageBubble extends StatelessWidget {
   const MessageBubble(this.message, {super.key});
 
   final ChatMessage message;
 
-  static const _userColor = Color(0xFF7C3AED);
-  static const _assistantColor = Color(0xFF1F2126);
-  static const _assistantBorder = Color(0xFF2E3038);
+  static const _userColor = Color(0xFF2563EB);
+  static const _assistantColor = Colors.white;
+  static const _assistantText = Color(0xFF111B21);
+  static const _assistantTime = Color(0xFF667085);
 
   String _time(DateTime time) =>
       '${time.hour.toString().padLeft(2, '0')}:'
@@ -35,9 +36,6 @@ class MessageBubble extends StatelessWidget {
           bottomLeft: Radius.circular(isUser ? 20 : 4),
           bottomRight: Radius.circular(isUser ? 4 : 20),
         ),
-        border: isUser
-            ? null
-            : Border.all(color: _assistantBorder),
       ),
       child: Column(
         crossAxisAlignment:
@@ -47,7 +45,7 @@ class MessageBubble extends StatelessWidget {
           Text(
             message.text,
             style: TextStyle(
-              color: isUser ? Colors.white : const Color(0xFFF1F5F9),
+              color: isUser ? Colors.white : _assistantText,
               fontSize: 15,
               height: 1.45,
             ),
@@ -58,7 +56,7 @@ class MessageBubble extends StatelessWidget {
             style: TextStyle(
               color: isUser
                   ? Colors.white.withOpacity(0.7)
-                  : Colors.white.withOpacity(0.45),
+                  : _assistantTime,
               fontSize: 11,
             ),
           ),
