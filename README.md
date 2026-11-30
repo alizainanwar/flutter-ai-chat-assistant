@@ -12,7 +12,7 @@ Chat with Google Gemini AI in a clean, minimal Flutter app.
 ## 4-Day Plan
 - [x] **Day 1:** Project setup, ChatMessage model, chat UI (Stateless + GetX, custom widgets)
 - [x] **Day 2:** Gemini API service + real AI replies (key built into the code — see Setup)
-- [ ] **Day 3:** Local storage (GetStorage) — chat history persists
+- [x] **Day 3:** Local storage (GetStorage) — chat history persists
 - [ ] **Day 4:** Suggested prompts, polish, final README
 
 ## Architecture
