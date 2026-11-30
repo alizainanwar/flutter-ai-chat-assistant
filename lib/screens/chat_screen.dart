@@ -91,6 +91,9 @@ class ChatScreen extends StatelessWidget {
             ChatInput(
               controller: c.inputController,
               onSend: c.sendMessage,
+              onPickImage: c.pickImage,
+              onClearImage: c.clearPendingImage,
+              pendingImage: c.pendingImage,
             ),
           ],
         ),
