@@ -6,7 +6,7 @@ import '../models/chat_session.dart';
 import '../theme/app_theme.dart';
 
 /// Sidebar with all chats, ChatGPT style: New chat button + chat list.
-/// Tap a chat to open it, pencil icon to rename it, trash icon to delete.
+/// Tap a chat to open it; the 3-dot menu on a chat renames or deletes it.
 /// Custom reusable widget; all state lives in ChatController.
 ///
 /// Used two ways: as a slide-over [ChatDrawer] on phones, and docked on
@@ -96,23 +96,59 @@ class ChatSidebar extends StatelessWidget {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon:
-                                  const Icon(Icons.edit_outlined, size: 18),
-                              color: colors.muted,
-                              tooltip: 'Rename chat',
-                              onPressed: () =>
-                                  _showRenameDialog(context, c, session),
+                        trailing: PopupMenuButton<String>(
+                          icon: Icon(
+                            Icons.more_vert,
+                            size: 19,
+                            color: colors.muted,
+                          ),
+                          tooltip: 'Chat options',
+                          color: colors.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(color: colors.border),
+                          ),
+                          onSelected: (value) {
+                            if (value == 'rename') {
+                              _showRenameDialog(context, c, session);
+                            } else if (value == 'delete') {
+                              c.deleteChat(session.id);
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: 'rename',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.edit_outlined,
+                                    size: 18,
+                                    color: colors.muted,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    'Rename',
+                                    style: TextStyle(color: colors.text),
+                                  ),
+                                ],
+                              ),
                             ),
-                            IconButton(
-                              icon:
-                                  const Icon(Icons.delete_outline, size: 19),
-                              color: colors.muted,
-                              tooltip: 'Delete chat',
-                              onPressed: () => c.deleteChat(session.id),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.delete_outline,
+                                    size: 19,
+                                    color: Colors.redAccent,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  const Text(
+                                    'Delete',
+                                    style: TextStyle(color: Colors.redAccent),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
