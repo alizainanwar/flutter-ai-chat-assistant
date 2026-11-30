@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_ai_chat_assistant/models/chat_message.dart';
 import 'package:flutter_ai_chat_assistant/widgets/chat_input.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -35,6 +36,8 @@ void main() {
                   onPickImage: () {},
                   onClearImage: () {},
                   pendingImage: Rxn<Uint8List>(),
+                  replyTarget: Rxn<ChatMessage>(),
+                  onCancelReply: () {},
                 ),
               ),
             ],

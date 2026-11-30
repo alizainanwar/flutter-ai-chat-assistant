@@ -3,11 +3,12 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../models/chat_message.dart';
 import '../theme/app_theme.dart';
 
 /// Message input row — the user's own design, theme-aware.
-/// Full width: image preview, attach button, multi-line field,
-/// rounded send button with ripple.
+/// Full width: reply quote, image preview, attach button, multi-line
+/// field, rounded send button with ripple.
 class ChatInput extends StatelessWidget {
   const ChatInput({
     super.key,
@@ -16,6 +17,8 @@ class ChatInput extends StatelessWidget {
     required this.onPickImage,
     required this.onClearImage,
     required this.pendingImage,
+    required this.replyTarget,
+    required this.onCancelReply,
   });
 
   final TextEditingController controller;
@@ -23,6 +26,12 @@ class ChatInput extends StatelessWidget {
   final VoidCallback onPickImage;
   final VoidCallback onClearImage;
   final Rxn<Uint8List> pendingImage;
+
+  /// Message the next reply answers (null when not replying).
+  final Rxn<ChatMessage> replyTarget;
+
+  /// Called by the X on the reply bar.
+  final VoidCallback onCancelReply;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +56,72 @@ class ChatInput extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Obx(() {
+              final reply = replyTarget.value;
+              if (reply == null) {
+                return const SizedBox.shrink();
+              }
+              return Container(
+                margin: const EdgeInsets.fromLTRB(5, 5, 5, 10),
+                padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
+                decoration: BoxDecoration(
+                  color: colors.chip,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border(
+                    left: BorderSide(
+                      color: colors.accent,
+                      width: 3,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.reply_rounded,
+                      color: colors.accentSoft,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            reply.isUser
+                                ? 'Replying to your message'
+                                : 'Replying to AI',
+                            style: TextStyle(
+                              color: colors.accentSoft,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            reply.text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: onCancelReply,
+                      tooltip: 'Cancel reply',
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: colors.muted,
+                        size: 19,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
             Obx(() {
               final bytes = pendingImage.value;
               if (bytes == null) {

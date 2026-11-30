@@ -51,7 +51,10 @@ class ChatScreen extends StatelessWidget {
                   }
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: MessageBubble(c.messages[index]),
+                    child: MessageBubble(
+                      c.messages[index],
+                      onReply: () => c.startReply(c.messages[index]),
+                    ),
                   );
                 },
               ),
@@ -73,6 +76,8 @@ class ChatScreen extends StatelessWidget {
               onPickImage: c.pickImage,
               onClearImage: c.clearPendingImage,
               pendingImage: c.pendingImage,
+              replyTarget: c.replyTarget,
+              onCancelReply: c.cancelReply,
             ),
           ),
         ],

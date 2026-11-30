@@ -9,7 +9,8 @@ Chat with Google Gemini AI in a clean, minimal Flutter app.
 - Professional dark navy UI — centered messages (max 580), full-width input, rounded cards, soft shadows, selectable text with a copy button on AI messages, animated messages, typing dots, timestamps, "AI Assistant — Ready to help you" header
 - Dark / light themes — sun/moon button in the top bar switches between the dark navy theme and the white theme; the choice is saved, so the app reopens in the theme the customer picked
 - Chat history saved locally (from Day 3)
-- Sidebar with many chats, ChatGPT style — New chat, switch between chats, delete a chat; each chat saved separately, title from its first message. On wide screens it docks on the left and the chat adjusts beside it (toggle in the top bar, drag the edge to resize, double-click to reset); on phones it slides over as a drawer
+- Reply to any message — tap the reply icon on a message (AI or your own), type your reply, and it goes with that message quoted; AI sees what you are replying to, and the quote stays saved with the chat
+- Sidebar with many chats, ChatGPT style — New chat, switch between chats, rename a chat to any name, delete a chat; each chat saved separately, title from its first message. On wide screens it docks on the left and the chat adjusts beside it (toggle in the top bar, drag the edge to resize, double-click to reset); on phones it slides over as a drawer
 - Delete chat, typing indicator
 
 ## 4-Day Plan

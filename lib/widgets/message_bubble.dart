@@ -9,10 +9,15 @@ import '../theme/app_theme.dart';
 /// User messages on the right (solid blue), assistant messages on the left
 /// (dark card in dark theme, light card in light theme).
 /// Text is selectable; AI messages have a copy button.
+/// Every bubble has a reply button — tapping it quotes that message
+/// above the input, and the reply carries the quote with it.
 class MessageBubble extends StatelessWidget {
-  const MessageBubble(this.message, {super.key});
+  const MessageBubble(this.message, {super.key, this.onReply});
 
   final ChatMessage message;
+
+  /// Called when the reply button on this bubble is tapped.
+  final VoidCallback? onReply;
 
   String _time(DateTime time) =>
       '${time.hour.toString().padLeft(2, '0')}:'
@@ -119,6 +124,55 @@ class MessageBubble extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (message.isReply)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding:
+                              const EdgeInsets.fromLTRB(10, 7, 10, 7),
+                          decoration: BoxDecoration(
+                            color: isUser
+                                ? Colors.white.withValues(alpha: 0.14)
+                                : colors.chip,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border(
+                              left: BorderSide(
+                                color: colors.accent,
+                                width: 3,
+                              ),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                message.replyToIsUser
+                                    ? 'You'
+                                    : 'AI',
+                                style: TextStyle(
+                                  color: isUser
+                                      ? Colors.white
+                                      : colors.accentSoft,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                message.replyToText!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: isUser
+                                      ? Colors.white
+                                          .withValues(alpha: 0.85)
+                                      : colors.muted,
+                                  fontSize: 12,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       if (message.hasImage)
                         GestureDetector(
                           onTap: () => _showImage(context, colors),
@@ -150,6 +204,21 @@ class MessageBubble extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
+                          if (onReply != null)
+                            InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: onReply,
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Icon(
+                                  Icons.reply_rounded,
+                                  size: 15,
+                                  color: isUser
+                                      ? Colors.white.withValues(alpha: 0.75)
+                                      : colors.muted,
+                                ),
+                              ),
+                            ),
                           if (!isUser)
                             InkWell(
                               borderRadius: BorderRadius.circular(8),

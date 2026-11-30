@@ -36,6 +36,16 @@ class ChatController extends GetxController {
   final pendingImage = Rxn<Uint8List>();
   String pendingImageMime = 'image/jpeg';
 
+  /// Message the next reply answers — shown as a quote above the input
+  /// until it is sent or cancelled. Cleared when the chat changes.
+  final replyTarget = Rxn<ChatMessage>();
+
+  /// Reply to a message: the input shows its quote until sent.
+  void startReply(ChatMessage message) => replyTarget.value = message;
+
+  /// Stop replying to the message (the X on the reply bar).
+  void cancelReply() => replyTarget.value = null;
+
   /// Sidebar docked open on wide screens (desktop/web).
   /// Phones use the slide-over drawer instead.
   final sidebarOpen = true.obs;
@@ -176,6 +186,7 @@ class ChatController extends GetxController {
   /// Starts a fresh chat and makes it active.
   void newChat() {
     _saveSessions();
+    replyTarget.value = null;
     final session = _freshSession();
     sessions.insert(0, session);
     activeSessionId.value = session.id;
@@ -189,12 +200,14 @@ class ChatController extends GetxController {
     final target = _findSession(id);
     if (target == null) return;
     _saveSessions();
+    replyTarget.value = null;
     activeSessionId.value = id;
     messages.assignAll(target.messages);
   }
 
   /// Deletes one chat. Deleting the last chat starts a fresh one.
   void deleteChat(String id) {
+    if (id == activeSessionId.value) replyTarget.value = null;
     sessions.removeWhere((s) => s.id == id);
     if (sessions.isEmpty) {
       final session = _freshSession();
@@ -211,6 +224,19 @@ class ChatController extends GetxController {
 
   /// Deletes the chat that is open right now.
   void deleteCurrentChat() => deleteChat(activeSessionId.value);
+
+  /// Renames a chat from the sidebar. Empty names are ignored.
+  /// The new name sticks — the first-message auto-title only applies
+  /// while the title is still 'New chat'.
+  void renameChat(String id, String newTitle) {
+    final session = _findSession(id);
+    if (session == null) return;
+    final clean = newTitle.trim();
+    if (clean.isEmpty) return;
+    session.title = clean;
+    sessions.refresh();
+    _saveSessions();
+  }
 
   /// Picks an image from the gallery for the next message.
   /// Kept small (max 1024px, quality 75) so it stays light in storage.
@@ -236,7 +262,15 @@ class ChatController extends GetxController {
     inputController.clear();
     pendingImage.value = null;
     // Image without a question: ask Gemini to describe it.
-    final prompt = text.isEmpty ? 'Describe this image in detail.' : text;
+    var prompt = text.isEmpty ? 'Describe this image in detail.' : text;
+    final reply = replyTarget.value;
+    replyTarget.value = null;
+    // Replying: tell Gemini which message this answers, so the reply
+    // makes sense. The visible message stays just the user's text.
+    if (reply != null) {
+      prompt = 'In reply to ${reply.isUser ? 'my earlier message' : 'your message'}: '
+          '"${reply.text}"\n\n$prompt';
+    }
     final active = _activeSession();
     // First user message in this chat becomes its sidebar title.
     if (active != null &&
@@ -251,6 +285,8 @@ class ChatController extends GetxController {
         isUser: true,
         imageBase64: image == null ? null : base64Encode(image),
         imageMime: imageMime,
+        replyToText: reply?.text,
+        replyToIsUser: reply?.isUser ?? false,
       ),
     );
     _saveSessions();

@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/chat_controller.dart';
+import '../models/chat_session.dart';
 import '../theme/app_theme.dart';
 
 /// Sidebar with all chats, ChatGPT style: New chat button + chat list.
-/// Tap a chat to open it, trash icon to delete it.
+/// Tap a chat to open it, pencil icon to rename it, trash icon to delete.
 /// Custom reusable widget; all state lives in ChatController.
 ///
 /// Used two ways: as a slide-over [ChatDrawer] on phones, and docked on
@@ -88,11 +89,24 @@ class ChatSidebar extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 19),
-                        color: colors.muted,
-                        tooltip: 'Delete chat',
-                        onPressed: () => c.deleteChat(session.id),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            color: colors.muted,
+                            tooltip: 'Rename chat',
+                            onPressed: () =>
+                                _showRenameDialog(context, c, session),
+                          ),
+                          IconButton(
+                            icon:
+                                const Icon(Icons.delete_outline, size: 19),
+                            color: colors.muted,
+                            tooltip: 'Delete chat',
+                            onPressed: () => c.deleteChat(session.id),
+                          ),
+                        ],
                       ),
                       onTap: () {
                         c.switchChat(session.id);
@@ -121,4 +135,69 @@ class ChatDrawer extends StatelessWidget {
       child: const ChatSidebar(),
     );
   }
+}
+
+/// Rename dialog: the old name is selected, so the user can type
+/// over it straight away. Saving calls [ChatController.renameChat].
+void _showRenameDialog(
+  BuildContext context,
+  ChatController c,
+  ChatSession session,
+) {
+  final colors = AppColors.of(context);
+  final textController = TextEditingController(text: session.title);
+  textController.selection = TextSelection(
+    baseOffset: 0,
+    extentOffset: textController.text.length,
+  );
+
+  void save() {
+    c.renameChat(session.id, textController.text);
+    Get.back();
+  }
+
+  Get.dialog(
+    AlertDialog(
+      backgroundColor: colors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: colors.border),
+      ),
+      title: Text(
+        'Rename chat',
+        style: TextStyle(color: colors.text),
+      ),
+      content: TextField(
+        controller: textController,
+        autofocus: true,
+        style: TextStyle(color: colors.text),
+        cursorColor: colors.accent,
+        decoration: InputDecoration(
+          hintText: 'Chat name',
+          hintStyle: TextStyle(color: colors.muted),
+          enabledBorder: UnderlineInputBorder(
+            borderSide: BorderSide(color: colors.border),
+          ),
+          focusedBorder: UnderlineInputBorder(
+            borderSide: BorderSide(color: colors.accent),
+          ),
+        ),
+        onSubmitted: (_) => save(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Get.back(),
+          child: Text('Cancel', style: TextStyle(color: colors.muted)),
+        ),
+        FilledButton(
+          onPressed: save,
+          style: FilledButton.styleFrom(
+            backgroundColor: colors.accent,
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('Save'),
+        ),
+      ],
+    ),
+  ).then((_) => textController.dispose());
 }
