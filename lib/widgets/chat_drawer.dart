@@ -72,46 +72,55 @@ class ChatSidebar extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final session = list[index];
                     final isActive = session.id == activeId;
-                    return ListTile(
-                      leading: Icon(
-                        Icons.chat_bubble_outline,
-                        size: 20,
-                        color: colors.muted,
+                    // Material wrapper: the sidebar's outer Container
+                    // paints an opaque background (DecoratedBox), which
+                    // hides the ListTile's selected color and tap ripple
+                    // painted on the Material above it. This Material
+                    // sits below the tile, so both show on top.
+                    return Material(
+                      color: Colors.transparent,
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.chat_bubble_outline,
+                          size: 20,
+                          color: colors.muted,
+                        ),
+                        title: Text(
+                          session.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: colors.text, fontSize: 14),
+                        ),
+                        selected: isActive,
+                        selectedTileColor: colors.selectedTile,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon:
+                                  const Icon(Icons.edit_outlined, size: 18),
+                              color: colors.muted,
+                              tooltip: 'Rename chat',
+                              onPressed: () =>
+                                  _showRenameDialog(context, c, session),
+                            ),
+                            IconButton(
+                              icon:
+                                  const Icon(Icons.delete_outline, size: 19),
+                              color: colors.muted,
+                              tooltip: 'Delete chat',
+                              onPressed: () => c.deleteChat(session.id),
+                            ),
+                          ],
+                        ),
+                        onTap: () {
+                          c.switchChat(session.id);
+                          if (closeOnSelect) Get.back();
+                        },
                       ),
-                      title: Text(
-                        session.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: colors.text, fontSize: 14),
-                      ),
-                      selected: isActive,
-                      selectedTileColor: colors.selectedTile,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 18),
-                            color: colors.muted,
-                            tooltip: 'Rename chat',
-                            onPressed: () =>
-                                _showRenameDialog(context, c, session),
-                          ),
-                          IconButton(
-                            icon:
-                                const Icon(Icons.delete_outline, size: 19),
-                            color: colors.muted,
-                            tooltip: 'Delete chat',
-                            onPressed: () => c.deleteChat(session.id),
-                          ),
-                        ],
-                      ),
-                      onTap: () {
-                        c.switchChat(session.id);
-                        if (closeOnSelect) Get.back();
-                      },
                     );
                   },
                 );
