@@ -1,3 +1,4 @@
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,74 +9,133 @@ import '../widgets/chat_drawer.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
 
-/// Main chat screen, Premium Dark Blue style — no gradients.
-/// White AI bubbles, blue user bubbles.
-/// Stateless — all state lives in ChatController.
 class ChatScreen extends StatelessWidget {
   const ChatScreen({super.key});
+
+  static const Color bg = Color(0xFF0B0F19);
+  static const Color surface = Color(0xFF111827);
+  static const Color border = Color(0xFF202B3D);
+  static const Color primary = Color(0xFF3B82F6);
 
   @override
   Widget build(BuildContext context) {
     final c = Get.find<ChatController>();
+
     return Scaffold(
+      backgroundColor: bg,
       drawer: const ChatDrawer(),
+
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: const Color(0xFF0F1115),
+        scrolledUnderElevation: 0,
+        backgroundColor: bg,
         foregroundColor: Colors.white,
+        centerTitle: false,
         shape: const Border(
-          bottom: BorderSide(color: Color(0xFF1F232B), width: 1),
+          bottom: BorderSide(color: border, width: 1),
         ),
+
         title: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: Color(0xFF2563EB),
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: primary.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: primary.withValues(alpha: 0.35),
+                ),
               ),
               child: const Icon(
-                Icons.auto_awesome,
-                color: Colors.white,
-                size: 20,
+                Icons.auto_awesome_rounded,
+                color: Color(0xFF60A5FA),
+                size: 22,
               ),
             ),
-            const SizedBox(width: 10),
-            const Text(
-              'AI Chat Assistant',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+
+            const SizedBox(width: 12),
+
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'AI Assistant',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+                SizedBox(height: 3),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.circle,
+                      size: 7,
+                      color: Color(0xFF22C55E),
+                    ),
+                    SizedBox(width: 5),
+                    Text(
+                      'Ready to help you',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF94A3B8),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ],
         ),
+
         actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
-            tooltip: 'Delete chat',
-            onPressed: c.deleteCurrentChat,
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Container(
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: border),
+              ),
+              child: IconButton(
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: Color(0xFF94A3B8),
+                  size: 21,
+                ),
+                tooltip: 'Delete chat',
+                onPressed: c.deleteCurrentChat,
+              ),
+            ),
           ),
         ],
       ),
-      body: Container(
-        color: const Color(0xFF0F1115),
+
+      body: SafeArea(
         child: Column(
           children: [
             Expanded(
               child: Obx(
                 () => ListView.builder(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    12, 18, 12, 16,
+                  ),
                   itemCount:
                       c.messages.length + (c.isTyping.value ? 1 : 0),
+
                   itemBuilder: (context, index) {
                     if (index == c.messages.length) {
                       return const Padding(
                         padding: EdgeInsets.only(
-                          left: 48,
-                          top: 4,
-                          bottom: 4,
+                          left: 8,
+                          top: 10,
+                          bottom: 10,
                         ),
                         child: Align(
                           alignment: Alignment.centerLeft,
@@ -83,17 +143,33 @@ class ChatScreen extends StatelessWidget {
                         ),
                       );
                     }
-                    return MessageBubble(c.messages[index]);
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: MessageBubble(c.messages[index]),
+                    );
                   },
                 ),
               ),
             ),
-            ChatInput(
-              controller: c.inputController,
-              onSend: c.sendMessage,
-              onPickImage: c.pickImage,
-              onClearImage: c.clearPendingImage,
-              pendingImage: c.pendingImage,
+
+            Container(
+              decoration: const BoxDecoration(
+                color: bg,
+                border: Border(
+                  top: BorderSide(
+                    color: border,
+                    width: 1,
+                  ),
+                ),
+              ),
+              child: ChatInput(
+                controller: c.inputController,
+                onSend: c.sendMessage,
+                onPickImage: c.pickImage,
+                onClearImage: c.clearPendingImage,
+                pendingImage: c.pendingImage,
+              ),
             ),
           ],
         ),
@@ -102,7 +178,7 @@ class ChatScreen extends StatelessWidget {
   }
 }
 
-/// Three bouncing dots shown while the assistant is typing.
+/// Modern animated typing indicator.
 class _TypingDots extends StatefulWidget {
   const _TypingDots();
 
@@ -112,14 +188,16 @@ class _TypingDots extends StatefulWidget {
 
 class _TypingDotsState extends State<_TypingDots>
     with SingleTickerProviderStateMixin {
+
   late final AnimationController _controller;
 
   @override
   void initState() {
     super.initState();
+
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 1000),
     )..repeat();
   }
 
@@ -133,8 +211,11 @@ class _TypingDotsState extends State<_TypingDots>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        final progress = (_controller.value + delay) % 1.0;
+        final progress =
+            (_controller.value + delay) % 1.0;
+
         final dy = -5 * math.sin(progress * math.pi);
+
         return Transform.translate(
           offset: Offset(0, dy),
           child: child,
@@ -144,7 +225,7 @@ class _TypingDotsState extends State<_TypingDots>
         width: 7,
         height: 7,
         decoration: const BoxDecoration(
-          color: Color(0xFF2563EB),
+          color: Color(0xFF60A5FA),
           shape: BoxShape.circle,
         ),
       ),
@@ -154,18 +235,24 @@ class _TypingDotsState extends State<_TypingDots>
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 17,
+        vertical: 14,
+      ),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFF151F30),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFF293B55),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           _dot(0.0),
-          const SizedBox(width: 5),
+          const SizedBox(width: 6),
           _dot(0.2),
-          const SizedBox(width: 5),
+          const SizedBox(width: 6),
           _dot(0.4),
         ],
       ),
