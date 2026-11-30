@@ -207,7 +207,7 @@ class _SidebarResizeHandleState extends State<_SidebarResizeHandle> {
     final c = Get.find<ChatController>();
     final colors = AppColors.of(context);
     return MouseRegion(
-      cursor: SystemMouseCursors.resizeColumn,
+      cursor: SystemMouseCursors.resizeLeftRight,
       onEnter: (_) => setState(() => _hovering = true),
       onExit: (_) => setState(() => _hovering = false),
       child: GestureDetector(
@@ -218,7 +218,7 @@ class _SidebarResizeHandleState extends State<_SidebarResizeHandle> {
         child: Tooltip(
           message: 'Drag to resize, double-click to reset',
           child: Container(
-            width: 7,
+            width: 10,
             color: Colors.transparent,
             alignment: Alignment.center,
             child: Container(
