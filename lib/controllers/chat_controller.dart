@@ -43,9 +43,32 @@ class ChatController extends GetxController {
   /// Shows or hides the docked sidebar on wide screens.
   void toggleSidebar() => sidebarOpen.value = !sidebarOpen.value;
 
+  /// Docked sidebar width on wide screens — drag its right edge to resize.
+  /// Saved, so it stays the way the customer left it.
+  static const double defaultSidebarWidth = 280;
+  static const double minSidebarWidth = 220;
+  static const double maxSidebarWidth = 420;
+  static const _sidebarWidthKey = 'sidebar_width';
+
+  final sidebarWidth = defaultSidebarWidth.obs;
+
+  /// Sets the sidebar width, clamped to the allowed range, and saves it.
+  void setSidebarWidth(double width) {
+    sidebarWidth.value = width.clamp(minSidebarWidth, maxSidebarWidth);
+    _storage.write(_sidebarWidthKey, sidebarWidth.value);
+  }
+
+  /// Back to the default width (double-click the resize edge).
+  void resetSidebarWidth() => setSidebarWidth(defaultSidebarWidth);
+
   @override
   void onInit() {
     super.onInit();
+    final savedWidth = _storage.read(_sidebarWidthKey);
+    if (savedWidth is num) {
+      sidebarWidth.value =
+          savedWidth.toDouble().clamp(minSidebarWidth, maxSidebarWidth);
+    }
     if (!_loadSessions()) {
       sessions.add(_freshSession());
     }

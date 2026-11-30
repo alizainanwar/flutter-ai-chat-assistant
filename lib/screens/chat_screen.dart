@@ -173,17 +173,61 @@ class ChatScreen extends StatelessWidget {
           ? Obx(
               () => Row(
                 children: [
-                  if (c.sidebarOpen.value)
-                    const SizedBox(
-                      key: ValueKey('sidebar'),
-                      width: 280,
-                      child: ChatSidebar(closeOnSelect: false),
+                  if (c.sidebarOpen.value) ...[
+                    SizedBox(
+                      key: const ValueKey('sidebar'),
+                      width: c.sidebarWidth.value,
+                      child: const ChatSidebar(closeOnSelect: false),
                     ),
+                    const _SidebarResizeHandle(),
+                  ],
                   Expanded(child: bodyContent),
                 ],
               ),
             )
           : bodyContent,
+    );
+  }
+}
+
+/// Draggable right edge of the docked sidebar: drag left/right to resize
+/// it, double-click to go back to the default width.
+class _SidebarResizeHandle extends StatefulWidget {
+  const _SidebarResizeHandle();
+
+  @override
+  State<_SidebarResizeHandle> createState() => _SidebarResizeHandleState();
+}
+
+class _SidebarResizeHandleState extends State<_SidebarResizeHandle> {
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Get.find<ChatController>();
+    final colors = AppColors.of(context);
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeColumn,
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: GestureDetector(
+        onHorizontalDragUpdate: (details) {
+          c.setSidebarWidth(c.sidebarWidth.value + details.delta.dx);
+        },
+        onDoubleTap: c.resetSidebarWidth,
+        child: Tooltip(
+          message: 'Drag to resize, double-click to reset',
+          child: Container(
+            width: 7,
+            color: Colors.transparent,
+            alignment: Alignment.center,
+            child: Container(
+              width: 2,
+              color: _hovering ? colors.accent : Colors.transparent,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
