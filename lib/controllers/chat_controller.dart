@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -240,6 +241,7 @@ class ChatController extends GetxController {
 
   /// Picks an image from the gallery for the next message.
   /// Kept small (max 1024px, quality 75) so it stays light in storage.
+  /// One attachment at a time: picking an image clears a pending PDF.
   Future<void> pickImage() async {
     final picked = await ImagePicker().pickImage(
       source: ImageSource.gallery,
@@ -247,6 +249,8 @@ class ChatController extends GetxController {
       imageQuality: 75,
     );
     if (picked == null) return;
+    pendingPdf.value = null;
+    pendingPdfName.value = '';
     pendingImageMime = picked.mimeType ?? 'image/jpeg';
     pendingImage.value = await picked.readAsBytes();
   }
@@ -254,15 +258,61 @@ class ChatController extends GetxController {
   /// Removes the picked image without sending it.
   void clearPendingImage() => pendingImage.value = null;
 
+  /// PDF picked for the next message, shown as a preview above the input
+  /// until it is sent or removed. Kept to 10 MB so it stays light in
+  /// storage. One attachment at a time: picking a PDF clears a pending
+  /// image.
+  final pendingPdf = Rxn<Uint8List>();
+  final pendingPdfName = ''.obs;
+
+  Future<void> pickPdf() async {
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf'],
+    );
+    if (files.isEmpty) return;
+    final file = files.first;
+    final size = await file.length();
+    if (size != null && size > 10 * 1024 * 1024) {
+      Get.snackbar(
+        'PDF too large',
+        'Please pick a PDF under 10 MB.',
+        snackPosition: SnackPosition.BOTTOM,
+        margin: const EdgeInsets.all(12),
+        duration: const Duration(seconds: 3),
+      );
+      return;
+    }
+    final bytes = await file.readAsBytes();
+    pendingImage.value = null;
+    pendingPdfName.value = file.name;
+    pendingPdf.value = bytes;
+  }
+
+  /// Removes the picked PDF without sending it.
+  void clearPendingPdf() {
+    pendingPdf.value = null;
+    pendingPdfName.value = '';
+  }
+
   void sendMessage() {
     final text = inputController.text.trim();
     final image = pendingImage.value;
     final imageMime = pendingImageMime;
-    if (text.isEmpty && image == null) return;
+    final pdf = pendingPdf.value;
+    final pdfName = pendingPdfName.value;
+    if (text.isEmpty && image == null && pdf == null) return;
     inputController.clear();
     pendingImage.value = null;
-    // Image without a question: ask Gemini to describe it.
-    var prompt = text.isEmpty ? 'Describe this image in detail.' : text;
+    pendingPdf.value = null;
+    pendingPdfName.value = '';
+    // Attachment without a question: ask Gemini to describe it.
+    var prompt = text;
+    if (text.isEmpty && image != null) {
+      prompt = 'Describe this image in detail.';
+    } else if (text.isEmpty && pdf != null) {
+      prompt = 'Summarize this PDF in detail.';
+    }
     final reply = replyTarget.value;
     replyTarget.value = null;
     // Replying: tell Gemini which message this answers, so the reply
@@ -276,7 +326,9 @@ class ChatController extends GetxController {
     if (active != null &&
         active.title == 'New chat' &&
         !messages.any((m) => m.isUser)) {
-      active.title = _titleFrom(text.isEmpty ? 'Image' : text);
+      active.title = _titleFrom(
+        text.isEmpty ? (pdf != null ? pdfName : 'Image') : text,
+      );
     }
     final history = List<ChatMessage>.from(messages);
     messages.add(
@@ -285,12 +337,14 @@ class ChatController extends GetxController {
         isUser: true,
         imageBase64: image == null ? null : base64Encode(image),
         imageMime: imageMime,
+        pdfBase64: pdf == null ? null : base64Encode(pdf),
+        pdfName: pdf == null ? null : pdfName,
         replyToText: reply?.text,
         replyToIsUser: reply?.isUser ?? false,
       ),
     );
     _saveSessions();
-    _askGemini(prompt, history, image, imageMime);
+    _askGemini(prompt, history, image, imageMime, pdf);
   }
 
   /// Asks Gemini for a reply. Typing indicator stays on until done.
@@ -299,6 +353,7 @@ class ChatController extends GetxController {
     List<ChatMessage> history,
     Uint8List? image,
     String imageMime,
+    Uint8List? pdf,
   ) async {
     isTyping.value = true;
     try {
@@ -307,6 +362,7 @@ class ChatController extends GetxController {
         history,
         imageBytes: image,
         imageMime: imageMime,
+        pdfBytes: pdf,
       );
       messages.add(ChatMessage(text: reply, isUser: false));
     } catch (_) {

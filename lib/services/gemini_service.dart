@@ -27,24 +27,23 @@ class GeminiService {
 
   /// Sends [message] with the earlier [history] and returns Gemini's reply.
   /// When [imageBytes] is given, the image is sent together with the text
-  /// so Gemini can see it and answer about it.
+  /// so Gemini can see it and answer about it. Same for [pdfBytes]:
+  /// Gemini reads PDFs sent as inline data (verified live 30 Nov 2026).
   Future<String> sendMessage(
     String message,
     List<ChatMessage> history, {
     Uint8List? imageBytes,
     String imageMime = 'image/jpeg',
+    Uint8List? pdfBytes,
+    String pdfMime = 'application/pdf',
   }) async {
     final model = GenerativeModel(model: 'gemini-3.5-flash', apiKey: _apiKey);
     final chat = model.startChat(history: _toContents(history));
     final Content content;
-    if (imageBytes != null) {
-      content = Content.multi([
-        TextPart(message),
-        DataPart(imageMime, imageBytes),
-      ]);
-    } else {
-      content = Content.text(message);
-    }
+    final parts = <Part>[TextPart(message)];
+    if (imageBytes != null) parts.add(DataPart(imageMime, imageBytes));
+    if (pdfBytes != null) parts.add(DataPart(pdfMime, pdfBytes));
+    content = parts.length > 1 ? Content.multi(parts) : Content.text(message);
     final response = await chat.sendMessage(content);
     return response.text ?? 'Sorry, I could not come up with a reply.';
   }
@@ -52,7 +51,7 @@ class GeminiService {
   /// Converts our messages to Gemini contents.
   /// Gemini needs the history to start with a user message, so any
   /// leading assistant messages (e.g. the welcome message) are skipped.
-  /// User messages that carry an image send the image too.
+  /// User messages that carry an image or a PDF send those too.
   List<Content> _toContents(List<ChatMessage> history) {
     final start = history.indexWhere((m) => m.isUser);
     if (start == -1) return [];
@@ -60,6 +59,7 @@ class GeminiService {
       final parts = <Part>[];
       if (m.text.isNotEmpty) parts.add(TextPart(m.text));
       if (m.hasImage) parts.add(DataPart(m.imageMime, m.imageBytes!));
+      if (m.hasPdf) parts.add(DataPart('application/pdf', m.pdfBytes!));
       return Content(m.isUser ? 'user' : 'model', parts);
     }).toList();
   }

@@ -17,6 +17,7 @@ dependencies:
   google_generative_ai: ^0.4.7
   firebase_core: ^5.2.0
   image_picker: ^1.2.4
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:

@@ -7,8 +7,9 @@ import '../models/chat_message.dart';
 import '../theme/app_theme.dart';
 
 /// Message input row — the user's own design, theme-aware.
-/// Full width: reply quote, image preview, attach button, multi-line
+/// Full width: reply quote, image/PDF preview, attach button, multi-line
 /// field, rounded send button with ripple.
+/// The attach (+) button opens a menu: upload a picture or a PDF.
 class ChatInput extends StatelessWidget {
   const ChatInput({
     super.key,
@@ -19,6 +20,10 @@ class ChatInput extends StatelessWidget {
     required this.pendingImage,
     required this.replyTarget,
     required this.onCancelReply,
+    required this.onPickPdf,
+    required this.onClearPdf,
+    required this.pendingPdf,
+    required this.pendingPdfName,
   });
 
   final TextEditingController controller;
@@ -32,6 +37,16 @@ class ChatInput extends StatelessWidget {
 
   /// Called by the X on the reply bar.
   final VoidCallback onCancelReply;
+
+  /// Called when "Upload PDF" is picked from the attach menu.
+  final VoidCallback onPickPdf;
+
+  /// Called by the X on the PDF preview.
+  final VoidCallback onClearPdf;
+
+  /// PDF picked for the next message, with its file name.
+  final Rxn<Uint8List> pendingPdf;
+  final RxString pendingPdfName;
 
   @override
   Widget build(BuildContext context) {
@@ -123,6 +138,69 @@ class ChatInput extends StatelessWidget {
               );
             }),
             Obx(() {
+              final pdf = pendingPdf.value;
+              if (pdf == null) {
+                return const SizedBox.shrink();
+              }
+              return Container(
+                margin: const EdgeInsets.fromLTRB(5, 5, 5, 10),
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: colors.chip,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 65,
+                      height: 65,
+                      decoration: BoxDecoration(
+                        color: Colors.redAccent.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: const Icon(
+                        Icons.picture_as_pdf_rounded,
+                        color: Colors.redAccent,
+                        size: 32,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            pendingPdfName.value,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.text,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'PDF attached — ready to send to AI',
+                            style: TextStyle(color: colors.muted, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: onClearPdf,
+                      tooltip: 'Remove PDF',
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: colors.muted,
+                        size: 19,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+            Obx(() {
               final bytes = pendingImage.value;
               if (bytes == null) {
                 return const SizedBox.shrink();
@@ -190,14 +268,61 @@ class ChatInput extends StatelessWidget {
                     color: colors.chip,
                     borderRadius: BorderRadius.circular(15),
                   ),
-                  child: IconButton(
-                    onPressed: onPickImage,
-                    tooltip: 'Upload image',
+                  child: PopupMenuButton<String>(
                     icon: Icon(
                       Icons.add_rounded,
                       color: colors.accentBright,
                       size: 24,
                     ),
+                    tooltip: 'Attach',
+                    color: colors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(color: colors.border),
+                    ),
+                    onSelected: (value) {
+                      if (value == 'image') {
+                        onPickImage();
+                      } else if (value == 'pdf') {
+                        onPickPdf();
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'image',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.image_outlined,
+                              size: 19,
+                              color: colors.muted,
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Upload picture',
+                              style: TextStyle(color: colors.text),
+                            ),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'pdf',
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.picture_as_pdf_outlined,
+                              size: 19,
+                              color: Colors.redAccent,
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Upload PDF',
+                              style: TextStyle(color: colors.text),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 10),

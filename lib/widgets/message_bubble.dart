@@ -173,6 +173,61 @@ class MessageBubble extends StatelessWidget {
                             ],
                           ),
                         ),
+                      if (message.hasPdf)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isUser
+                                ? Colors.white.withValues(alpha: 0.14)
+                                : colors.chip,
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.picture_as_pdf_rounded,
+                                color: Colors.redAccent,
+                                size: 22,
+                              ),
+                              const SizedBox(width: 9),
+                              Flexible(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      message.pdfName ?? 'PDF',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: isUser
+                                            ? Colors.white
+                                            : colors.text,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'PDF',
+                                      style: TextStyle(
+                                        color: isUser
+                                            ? Colors.white
+                                                .withValues(alpha: 0.7)
+                                            : colors.muted,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       if (message.hasImage)
                         GestureDetector(
                           onTap: () => _showImage(context, colors),
