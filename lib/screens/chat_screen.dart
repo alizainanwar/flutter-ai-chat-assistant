@@ -91,6 +91,13 @@ class ChatScreen extends StatelessWidget {
         shape: Border(
           bottom: BorderSide(color: colors.border, width: 1),
         ),
+        leading: isWide
+            ? IconButton(
+                icon: const Icon(Icons.view_sidebar_outlined),
+                tooltip: 'Toggle sidebar',
+                onPressed: c.toggleSidebar,
+              )
+            : null,
         title: Row(
           children: [
             Container(
@@ -147,12 +154,6 @@ class ChatScreen extends StatelessWidget {
           ],
         ),
         actions: [
-          if (isWide)
-            _TopBarButton(
-              icon: Icons.view_sidebar_outlined,
-              tooltip: 'Toggle sidebar',
-              onPressed: c.toggleSidebar,
-            ),
           _TopBarButton(
             icon: theme.isDark.value ? Icons.light_mode : Icons.dark_mode,
             tooltip: 'Switch theme',
