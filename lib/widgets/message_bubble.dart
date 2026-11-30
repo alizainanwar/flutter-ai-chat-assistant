@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../models/chat_message.dart';
 
@@ -42,14 +43,42 @@ class MessageBubble extends StatelessWidget {
             isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            message.text,
-            style: TextStyle(
-              color: isUser ? Colors.white : _assistantText,
-              fontSize: 15,
-              height: 1.45,
+          if (message.hasImage)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: GestureDetector(
+                onTap: () => Get.dialog(
+                  Dialog(
+                    backgroundColor: Colors.black,
+                    insetPadding: const EdgeInsets.all(16),
+                    child: InteractiveViewer(
+                      child: Image.memory(
+                        message.imageBytes!,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.memory(
+                    message.imageBytes!,
+                    width: 220,
+                    height: 180,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
             ),
-          ),
+          if (message.text.isNotEmpty)
+            Text(
+              message.text,
+              style: TextStyle(
+                color: isUser ? Colors.white : _assistantText,
+                fontSize: 15,
+                height: 1.45,
+              ),
+            ),
           const SizedBox(height: 4),
           Text(
             _time(message.time),

@@ -1,6 +1,10 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/chat_message.dart';
 import '../models/chat_session.dart';
@@ -26,6 +30,11 @@ class ChatController extends GetxController {
   final messages = <ChatMessage>[].obs;
   final inputController = TextEditingController();
   final isTyping = false.obs;
+
+  /// Image picked for the next message, shown as a preview above the
+  /// input until it is sent or removed.
+  final pendingImage = Rxn<Uint8List>();
+  String pendingImageMime = 'image/jpeg';
 
   @override
   void onInit() {
@@ -173,28 +182,66 @@ class ChatController extends GetxController {
   /// Deletes the chat that is open right now.
   void deleteCurrentChat() => deleteChat(activeSessionId.value);
 
+  /// Picks an image from the gallery for the next message.
+  /// Kept small (max 1024px, quality 75) so it stays light in storage.
+  Future<void> pickImage() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      imageQuality: 75,
+    );
+    if (picked == null) return;
+    pendingImageMime = picked.mimeType ?? 'image/jpeg';
+    pendingImage.value = await picked.readAsBytes();
+  }
+
+  /// Removes the picked image without sending it.
+  void clearPendingImage() => pendingImage.value = null;
+
   void sendMessage() {
     final text = inputController.text.trim();
-    if (text.isEmpty) return;
+    final image = pendingImage.value;
+    final imageMime = pendingImageMime;
+    if (text.isEmpty && image == null) return;
     inputController.clear();
+    pendingImage.value = null;
+    // Image without a question: ask Gemini to describe it.
+    final prompt = text.isEmpty ? 'Describe this image in detail.' : text;
     final active = _activeSession();
     // First user message in this chat becomes its sidebar title.
     if (active != null &&
         active.title == 'New chat' &&
         !messages.any((m) => m.isUser)) {
-      active.title = _titleFrom(text);
+      active.title = _titleFrom(text.isEmpty ? 'Image' : text);
     }
     final history = List<ChatMessage>.from(messages);
-    messages.add(ChatMessage(text: text, isUser: true));
+    messages.add(
+      ChatMessage(
+        text: text,
+        isUser: true,
+        imageBase64: image == null ? null : base64Encode(image),
+        imageMime: imageMime,
+      ),
+    );
     _saveSessions();
-    _askGemini(text, history);
+    _askGemini(prompt, history, image, imageMime);
   }
 
   /// Asks Gemini for a reply. Typing indicator stays on until done.
-  Future<void> _askGemini(String text, List<ChatMessage> history) async {
+  Future<void> _askGemini(
+    String text,
+    List<ChatMessage> history,
+    Uint8List? image,
+    String imageMime,
+  ) async {
     isTyping.value = true;
     try {
-      final reply = await _gemini.sendMessage(text, history);
+      final reply = await _gemini.sendMessage(
+        text,
+        history,
+        imageBytes: image,
+        imageMime: imageMime,
+      );
       messages.add(ChatMessage(text: reply, isUser: false));
     } catch (_) {
       messages.add(
