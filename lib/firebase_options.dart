@@ -49,6 +49,7 @@ class DefaultFirebaseOptions {
     }
   }
 
+
   static const FirebaseOptions web = FirebaseOptions(
     apiKey: 'AIzaSyAPqp1Z6_nF6HFKEa5gSlYSrfU6jCcdCEg',
     appId: '1:845256826427:web:811e424d04c1b96859861e',

@@ -55,7 +55,7 @@ class MessageBubble extends StatelessWidget {
             _time(message.time),
             style: TextStyle(
               color: isUser
-                  ? Colors.white.withOpacity(0.7)
+                  ? Colors.white.withValues(alpha: 0.7)
                   : _assistantTime,
               fontSize: 11,
             ),

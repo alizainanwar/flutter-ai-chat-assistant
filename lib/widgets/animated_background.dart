@@ -93,7 +93,10 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: RadialGradient(
-            colors: [color.withOpacity(0.45), color.withOpacity(0)],
+            colors: [
+              color.withValues(alpha: 0.45),
+              color.withValues(alpha: 0),
+            ],
           ),
         ),
       ),
