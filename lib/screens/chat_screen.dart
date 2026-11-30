@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../controllers/chat_controller.dart';
 import '../widgets/animated_background.dart';
+import '../widgets/chat_drawer.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
 
@@ -23,6 +24,7 @@ class ChatScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Get.find<ChatController>();
     return Scaffold(
+      drawer: const ChatDrawer(),
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
@@ -68,8 +70,8 @@ class ChatScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.delete_outline),
-            tooltip: 'Clear chat',
-            onPressed: c.clearChat,
+            tooltip: 'Delete chat',
+            onPressed: c.deleteCurrentChat,
           ),
         ],
       ),
