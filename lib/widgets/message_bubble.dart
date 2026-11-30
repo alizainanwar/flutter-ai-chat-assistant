@@ -1,28 +1,27 @@
-
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
 
 import '../models/chat_message.dart';
+import '../theme/app_theme.dart';
 
+/// One chat bubble — the user's own design, theme-aware.
+/// User messages on the right (solid blue), assistant messages on the left
+/// (dark card in dark theme, light card in light theme).
+/// Text is selectable; AI messages have a copy button.
 class MessageBubble extends StatelessWidget {
   const MessageBubble(this.message, {super.key});
 
   final ChatMessage message;
 
-  static const Color bg = Color(0xFF0B1220);
-  static const Color aiCard = Color(0xFF141E2F);
-  static const Color blue = Color(0xFF2563EB);
-  static const Color muted = Color(0xFF94A3B8);
-
   String _time(DateTime time) =>
       '${time.hour.toString().padLeft(2, '0')}:'
       '${time.minute.toString().padLeft(2, '0')}';
 
-  void _showImage(BuildContext context) {
+  void _showImage(BuildContext context, AppColors colors) {
     Get.dialog(
       Dialog(
-        backgroundColor: const Color(0xFF0B0F19),
+        backgroundColor: colors.background,
         insetPadding: const EdgeInsets.all(16),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -42,6 +41,7 @@ class MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final isUser = message.isUser;
     final maxWidth = MediaQuery.of(context).size.width > 700
         ? 580.0
@@ -75,28 +75,27 @@ class MessageBubble extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: blue.withValues(alpha: 0.16),
+                  color: colors.accent.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(13),
                   border: Border.all(
-                    color: blue.withValues(alpha: 0.35),
+                    color: colors.accent.withValues(alpha: 0.35),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.auto_awesome_rounded,
-                  color: Color(0xFF60A5FA),
+                  color: colors.accentSoft,
                   size: 19,
                 ),
               ),
               const SizedBox(width: 10),
             ],
-
             Flexible(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: maxWidth),
                 child: Container(
                   padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
-                    color: isUser ? blue : aiCard,
+                    color: isUser ? colors.userBubble : colors.aiBubble,
                     borderRadius: BorderRadius.only(
                       topLeft: const Radius.circular(19),
                       topRight: const Radius.circular(19),
@@ -106,7 +105,7 @@ class MessageBubble extends StatelessWidget {
                     border: isUser
                         ? null
                         : Border.all(
-                            color: const Color(0xFF27364C),
+                            color: colors.cardBorder,
                             width: 1,
                           ),
                     boxShadow: [
@@ -117,13 +116,12 @@ class MessageBubble extends StatelessWidget {
                       ),
                     ],
                   ),
-
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (message.hasImage)
                         GestureDetector(
-                          onTap: () => _showImage(context),
+                          onTap: () => _showImage(context, colors),
                           child: Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: ClipRRect(
@@ -137,20 +135,17 @@ class MessageBubble extends StatelessWidget {
                             ),
                           ),
                         ),
-
                       if (message.text.isNotEmpty)
                         SelectableText(
                           message.text,
                           style: TextStyle(
-                            color: Colors.white,
+                            color: isUser ? colors.userText : colors.aiText,
                             fontSize: 15,
                             height: 1.6,
                             fontWeight: FontWeight.w400,
                           ),
                         ),
-
                       const SizedBox(height: 10),
-
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.end,
@@ -166,28 +161,28 @@ class MessageBubble extends StatelessWidget {
                                   'Copied',
                                   'Message copied to clipboard',
                                   snackPosition: SnackPosition.BOTTOM,
-                                  backgroundColor: aiCard,
-                                  colorText: Colors.white,
+                                  backgroundColor: colors.aiBubble,
+                                  colorText: colors.text,
                                   margin: const EdgeInsets.all(12),
                                   duration: const Duration(seconds: 2),
                                 );
                               },
-                              child: const Padding(
-                                padding: EdgeInsets.all(4),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
                                 child: Icon(
                                   Icons.copy_rounded,
                                   size: 14,
-                                  color: muted,
+                                  color: colors.muted,
                                 ),
                               ),
                             ),
-
                           const SizedBox(width: 5),
-
                           Text(
                             _time(message.time),
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.58),
+                              color: isUser
+                                  ? colors.userText.withValues(alpha: 0.58)
+                                  : colors.aiTime,
                               fontSize: 10,
                               fontWeight: FontWeight.w500,
                             ),
@@ -199,7 +194,6 @@ class MessageBubble extends StatelessWidget {
                 ),
               ),
             ),
-
             if (isUser) const SizedBox(width: 4),
           ],
         ),

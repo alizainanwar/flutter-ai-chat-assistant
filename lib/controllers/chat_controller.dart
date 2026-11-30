@@ -36,6 +36,13 @@ class ChatController extends GetxController {
   final pendingImage = Rxn<Uint8List>();
   String pendingImageMime = 'image/jpeg';
 
+  /// Sidebar docked open on wide screens (desktop/web).
+  /// Phones use the slide-over drawer instead.
+  final sidebarOpen = true.obs;
+
+  /// Shows or hides the docked sidebar on wide screens.
+  void toggleSidebar() => sidebarOpen.value = !sidebarOpen.value;
+
   @override
   void onInit() {
     super.onInit();

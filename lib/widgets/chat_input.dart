@@ -1,9 +1,13 @@
-
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../theme/app_theme.dart';
+
+/// Message input row — the user's own design, theme-aware.
+/// Centered, max 850 wide: image preview, attach button, multi-line field,
+/// rounded send button with ripple.
 class ChatInput extends StatelessWidget {
   const ChatInput({
     super.key,
@@ -20,13 +24,11 @@ class ChatInput extends StatelessWidget {
   final VoidCallback onClearImage;
   final Rxn<Uint8List> pendingImage;
 
-  static const Color bg = Color(0xFF111B2B);
-  static const Color blue = Color(0xFF2563EB);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
-      color: const Color(0xFF0B1220),
+      color: colors.background,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Center(
         child: ConstrainedBox(
@@ -34,10 +36,10 @@ class ChatInput extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: bg,
+              color: colors.field,
               borderRadius: BorderRadius.circular(25),
               border: Border.all(
-                color: const Color(0xFF2A3B55),
+                color: colors.fieldBorder,
               ),
               boxShadow: [
                 BoxShadow(
@@ -52,16 +54,14 @@ class ChatInput extends StatelessWidget {
               children: [
                 Obx(() {
                   final bytes = pendingImage.value;
-
                   if (bytes == null) {
                     return const SizedBox.shrink();
                   }
-
                   return Container(
                     margin: const EdgeInsets.fromLTRB(5, 5, 5, 10),
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1B2A40),
+                      color: colors.chip,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
@@ -75,39 +75,36 @@ class ChatInput extends StatelessWidget {
                             fit: BoxFit.cover,
                           ),
                         ),
-
                         const SizedBox(width: 12),
-
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'Image attached',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: colors.text,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
                                 ),
                               ),
-                              SizedBox(height: 4),
+                              const SizedBox(height: 4),
                               Text(
                                 'Ready to send to AI',
                                 style: TextStyle(
-                                  color: Color(0xFF94A3B8),
+                                  color: colors.muted,
                                   fontSize: 11,
                                 ),
                               ),
                             ],
                           ),
                         ),
-
                         IconButton(
                           onPressed: onClearImage,
                           tooltip: 'Remove image',
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
-                            color: Colors.white70,
+                            color: colors.muted,
                             size: 19,
                           ),
                         ),
@@ -115,7 +112,6 @@ class ChatInput extends StatelessWidget {
                     ),
                   );
                 }),
-
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -124,22 +120,20 @@ class ChatInput extends StatelessWidget {
                       height: 43,
                       margin: const EdgeInsets.only(bottom: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1D2B41),
+                        color: colors.chip,
                         borderRadius: BorderRadius.circular(15),
                       ),
                       child: IconButton(
                         onPressed: onPickImage,
                         tooltip: 'Upload image',
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.add_rounded,
-                          color: Color(0xFF93C5FD),
+                          color: colors.accentBright,
                           size: 24,
                         ),
                       ),
                     ),
-
                     const SizedBox(width: 10),
-
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.only(bottom: 4),
@@ -148,22 +142,22 @@ class ChatInput extends StatelessWidget {
                           minLines: 1,
                           maxLines: 5,
                           textCapitalization: TextCapitalization.sentences,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: colors.text,
                             fontSize: 15,
                             height: 1.5,
                           ),
-                          cursorColor: const Color(0xFF60A5FA),
-                          decoration: const InputDecoration(
+                          cursorColor: colors.accentSoft,
+                          decoration: InputDecoration(
                             hintText: 'Message your AI assistant...',
                             hintStyle: TextStyle(
-                              color: Color(0xFF718096),
+                              color: colors.hint,
                               fontSize: 14,
                             ),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(
+                            contentPadding: const EdgeInsets.symmetric(
                               horizontal: 3,
                               vertical: 11,
                             ),
@@ -172,19 +166,17 @@ class ChatInput extends StatelessWidget {
                         ),
                       ),
                     ),
-
                     const SizedBox(width: 8),
-
                     Container(
                       width: 45,
                       height: 45,
                       margin: const EdgeInsets.only(bottom: 1),
                       decoration: BoxDecoration(
-                        color: blue,
+                        color: colors.accent,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: blue.withValues(alpha: 0.3),
+                            color: colors.accent.withValues(alpha: 0.3),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
