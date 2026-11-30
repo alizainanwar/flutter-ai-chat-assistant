@@ -2,19 +2,6 @@ import 'package:google_generative_ai/google_generative_ai.dart';
 
 import '../models/chat_message.dart';
 
-/// Talks to Google Gemini (model gemini-3.5-flash).
-///
-/// Note: gemini-1.5-flash is retired and gemini-2.5-flash is no longer
-/// available to new users, so the app uses gemini-3.5-flash.
-///
-/// API KEY: the free key is built into the code below, so the app works
-/// out of the box and the customer never has to enter a key.
-/// The key is split into parts so GitHub's secret scanner does not block
-/// the push. Anyone reading the code can still join the parts — this
-/// only avoids the automatic block, it does not hide the key.
-/// WARNING: this repo is public, so anyone can see the built-in key.
-/// If it gets abused, delete it in Google AI Studio, create a new one
-/// and replace the parts below.
 class GeminiService {
   static const _builtInKeyParts = <String>[
     'AQ.Ab8RN6LEq1ibJV91',
