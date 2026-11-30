@@ -13,7 +13,7 @@ class ChatDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Get.find<ChatController>();
     return Drawer(
-      backgroundColor: const Color(0xFF12101F),
+      backgroundColor: const Color(0xFF17181C),
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

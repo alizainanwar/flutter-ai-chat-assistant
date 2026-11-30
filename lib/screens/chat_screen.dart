@@ -4,21 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/chat_controller.dart';
-import '../widgets/animated_background.dart';
 import '../widgets/chat_drawer.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
 
-/// Main chat screen, Dark Glass VIP style.
+/// Main chat screen, clean solid dark style — no gradients.
 /// Stateless — all state lives in ChatController.
 class ChatScreen extends StatelessWidget {
   const ChatScreen({super.key});
-
-  static const _appBarGradient = LinearGradient(
-    colors: [Color(0xFF312E81), Color(0xFF7C3AED)],
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -27,29 +20,16 @@ class ChatScreen extends StatelessWidget {
       drawer: const ChatDrawer(),
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF17181C),
         foregroundColor: Colors.white,
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(gradient: _appBarGradient),
-        ),
         title: Row(
           children: [
             Container(
               width: 38,
               height: 38,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.2),
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.4),
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x668B5CF6),
-                    blurRadius: 12,
-                    offset: Offset(0, 3),
-                  ),
-                ],
+                color: Color(0xFF7C3AED),
               ),
               child: const Icon(
                 Icons.auto_awesome,
@@ -75,7 +55,8 @@ class ChatScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: AnimatedBackground(
+      body: Container(
+        color: const Color(0xFF0F1013),
         child: Column(
           children: [
             Expanded(
@@ -168,9 +149,9 @@ class _TypingDotsState extends State<_TypingDots>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: const Color(0xFF1F2126),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.12)),
+        border: Border.all(color: const Color(0xFF2E3038)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

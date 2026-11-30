@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Message input row: dark frosted glass field + glowing gradient button.
+/// Message input row: solid dark field + solid violet send button.
+/// No gradients.
 class ChatInput extends StatelessWidget {
   const ChatInput({
     super.key,
@@ -11,28 +12,15 @@ class ChatInput extends StatelessWidget {
   final TextEditingController controller;
   final VoidCallback onSend;
 
-  static const _sendGradient = LinearGradient(
-    colors: [Color(0xFF8B5CF6), Color(0xFFD946EF)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
   @override
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 12),
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: const Color(0xFF1F2126),
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: Colors.white.withOpacity(0.14)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.3),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        border: Border.all(color: const Color(0xFF2E3038)),
       ),
       child: Row(
         children: [
@@ -57,14 +45,7 @@ class ChatInput extends StatelessWidget {
               height: 44,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: _sendGradient,
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x66D946EF),
-                    blurRadius: 12,
-                    offset: Offset(0, 4),
-                  ),
-                ],
+                color: Color(0xFF7C3AED),
               ),
               child: const Icon(Icons.send, color: Colors.white, size: 20),
             ),

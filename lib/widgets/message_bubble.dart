@@ -2,19 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../models/chat_message.dart';
 
-/// One chat bubble, Dark Glass VIP style.
-/// User messages on the right (violet → fuchsia gradient, glowing),
-/// assistant messages on the left (dark frosted glass).
+/// One chat bubble, clean solid style — no gradients.
+/// User messages on the right (solid violet),
+/// assistant messages on the left (solid dark grey).
 class MessageBubble extends StatelessWidget {
   const MessageBubble(this.message, {super.key});
 
   final ChatMessage message;
 
-  static const _userGradient = LinearGradient(
-    colors: [Color(0xFF8B5CF6), Color(0xFFD946EF)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  static const _userColor = Color(0xFF7C3AED);
+  static const _assistantColor = Color(0xFF1F2126);
+  static const _assistantBorder = Color(0xFF2E3038);
 
   String _time(DateTime time) =>
       '${time.hour.toString().padLeft(2, '0')}:'
@@ -30,8 +28,7 @@ class MessageBubble extends StatelessWidget {
         maxWidth: MediaQuery.of(context).size.width * 0.78,
       ),
       decoration: BoxDecoration(
-        gradient: isUser ? _userGradient : null,
-        color: isUser ? null : Colors.white.withOpacity(0.08),
+        color: isUser ? _userColor : _assistantColor,
         borderRadius: BorderRadius.only(
           topLeft: const Radius.circular(20),
           topRight: const Radius.circular(20),
@@ -40,16 +37,7 @@ class MessageBubble extends StatelessWidget {
         ),
         border: isUser
             ? null
-            : Border.all(color: Colors.white.withOpacity(0.14)),
-        boxShadow: [
-          BoxShadow(
-            color: isUser
-                ? const Color(0xFFD946EF).withOpacity(0.35)
-                : Colors.black.withOpacity(0.3),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+            : Border.all(color: _assistantBorder),
       ),
       child: Column(
         crossAxisAlignment:
@@ -91,14 +79,7 @@ class MessageBubble extends StatelessWidget {
             height: 32,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              gradient: _userGradient,
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x668B5CF6),
-                  blurRadius: 10,
-                  offset: Offset(0, 3),
-                ),
-              ],
+              color: _userColor,
             ),
             child: const Icon(
               Icons.auto_awesome,
