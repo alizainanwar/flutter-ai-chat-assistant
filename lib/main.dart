@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import 'controllers/chat_controller.dart';
+import 'controllers/model_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'firebase_options.dart';
 import 'screens/chat_screen.dart';
@@ -22,6 +23,7 @@ void main() async {
   // Needed before any GetStorage read/write (API key + Day 3 chat history).
   await GetStorage.init();
   Get.put(GeminiService());
+  Get.put(ModelController());
   Get.put(ThemeController());
   Get.put(ChatController());
   runApp(const MyApp());

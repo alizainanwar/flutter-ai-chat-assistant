@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/chat_controller.dart';
+import '../controllers/model_controller.dart';
 import '../models/chat_session.dart';
 import '../theme/app_theme.dart';
 
@@ -161,6 +162,59 @@ class ChatSidebar extends StatelessWidget {
                   },
                 );
               }),
+            ),
+            Divider(height: 1, color: colors.border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Model',
+                    style: TextStyle(
+                      color: colors.muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Obx(() {
+                    final mc = Get.find<ModelController>();
+                    return DropdownButtonFormField<String>(
+                      value: mc.selectedModel.value,
+                      isExpanded: true,
+                      dropdownColor: colors.surface,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: colors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: colors.border),
+                        ),
+                      ),
+                      style: TextStyle(color: colors.text, fontSize: 14),
+                      icon: Icon(Icons.arrow_drop_down, color: colors.muted),
+                      items: ModelController.models.entries
+                          .map(
+                            (e) => DropdownMenuItem<String>(
+                              value: e.key,
+                              child: Text(e.value),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (id) {
+                        if (id != null) mc.selectModel(id);
+                      },
+                    );
+                  }),
+                ],
+              ),
             ),
           ],
         ),

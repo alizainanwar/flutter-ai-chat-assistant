@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
+import 'package:get/get.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 
+import '../controllers/model_controller.dart';
 import '../models/chat_message.dart';
 
 /// Talks to Google Gemini (model gemini-3.5-flash-lite).
@@ -38,7 +40,12 @@ class GeminiService {
     Uint8List? pdfBytes,
     String pdfMime = 'application/pdf',
   }) async {
-    final model = GenerativeModel(model: 'gemini-3.5-flash-lite', apiKey: _apiKey);
+    // The model comes from ModelController (the customer can switch it
+    // in the sidebar). Fall back to the default if it is not registered.
+    final modelId = Get.isRegistered<ModelController>()
+        ? Get.find<ModelController>().selectedModel.value
+        : ModelController.defaultModel;
+    final model = GenerativeModel(model: modelId, apiKey: _apiKey);
     final chat = model.startChat(history: _toContents(history));
     final Content content;
     final parts = <Part>[TextPart(message)];
