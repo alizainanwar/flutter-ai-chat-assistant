@@ -4,10 +4,11 @@ import 'package:google_generative_ai/google_generative_ai.dart';
 
 import '../models/chat_message.dart';
 
-/// Talks to Google Gemini (model gemini-3.5-flash).
+/// Talks to Google Gemini (model gemini-3.5-flash-lite).
 ///
 /// Note: gemini-1.5-flash is retired and gemini-2.5-flash is no longer
-/// available to new users, so the app uses gemini-3.5-flash.
+/// available to new users. gemini-3.5-flash stopped answering on 1 Dec 2026
+/// (timeouts and 503s), so the app uses gemini-3.5-flash-lite instead.
 ///
 /// API KEY: the free key is built into the code below, so the app works
 /// out of the box and the customer never has to enter a key.
@@ -37,7 +38,7 @@ class GeminiService {
     Uint8List? pdfBytes,
     String pdfMime = 'application/pdf',
   }) async {
-    final model = GenerativeModel(model: 'gemini-3.5-flash', apiKey: _apiKey);
+    final model = GenerativeModel(model: 'gemini-3.5-flash-lite', apiKey: _apiKey);
     final chat = model.startChat(history: _toContents(history));
     final Content content;
     final parts = <Part>[TextPart(message)];
