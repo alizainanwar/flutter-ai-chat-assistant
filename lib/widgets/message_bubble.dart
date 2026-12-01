@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
 
 import '../models/chat_message.dart';
@@ -22,6 +23,39 @@ class MessageBubble extends StatelessWidget {
   String _time(DateTime time) =>
       '${time.hour.toString().padLeft(2, '0')}:'
       '${time.minute.toString().padLeft(2, '0')}';
+
+  /// Markdown styling for AI replies, in the chat's own theme colors —
+  /// **bold** shows as bold, *italic* as italic, and so on.
+  MarkdownStyleSheet _mdStyle(BuildContext context, AppColors colors) {
+    final text = TextStyle(
+      color: colors.aiText,
+      fontSize: 15,
+      height: 1.6,
+    );
+    return MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+      p: text,
+      strong: text.copyWith(fontWeight: FontWeight.w700),
+      em: text.copyWith(fontStyle: FontStyle.italic),
+      a: text.copyWith(color: colors.accent),
+      code: TextStyle(
+        color: colors.aiText,
+        backgroundColor: colors.chip,
+        fontSize: 13,
+      ),
+      codeblockDecoration: BoxDecoration(
+        color: colors.chip,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      h1: text.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+      h2: text.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
+      h3: text.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+      listBullet: text,
+      blockquote: text.copyWith(color: colors.muted),
+      blockquoteDecoration: BoxDecoration(
+        border: Border(left: BorderSide(color: colors.accent, width: 3)),
+      ),
+    );
+  }
 
   void _showImage(BuildContext context, AppColors colors) {
     Get.dialog(
@@ -245,15 +279,21 @@ class MessageBubble extends StatelessWidget {
                           ),
                         ),
                       if (message.text.isNotEmpty)
-                        SelectableText(
-                          message.text,
-                          style: TextStyle(
-                            color: isUser ? colors.userText : colors.aiText,
-                            fontSize: 15,
-                            height: 1.6,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
+                        isUser
+                            ? SelectableText(
+                                message.text,
+                                style: TextStyle(
+                                  color: colors.userText,
+                                  fontSize: 15,
+                                  height: 1.6,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              )
+                            : MarkdownBody(
+                                data: message.text,
+                                selectable: true,
+                                styleSheet: _mdStyle(context, colors),
+                              ),
                       const SizedBox(height: 10),
                       Row(
                         mainAxisSize: MainAxisSize.min,
