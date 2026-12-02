@@ -117,20 +117,13 @@ class ChatScreen extends StatelessWidget {
             : null,
         title: Row(
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: colors.primary.withValues(alpha: 0.35),
-                ),
-              ),
-              child: Icon(
-                Icons.auto_awesome_rounded,
-                color: colors.accentSoft,
-                size: 22,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.asset(
+                'assets/images/qyvero_mark.png',
+                width: 42,
+                height: 42,
+                fit: BoxFit.cover,
               ),
             ),
             const SizedBox(width: 12),
@@ -139,7 +132,7 @@ class ChatScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'AI Assistant',
+                  'QYVERO',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,

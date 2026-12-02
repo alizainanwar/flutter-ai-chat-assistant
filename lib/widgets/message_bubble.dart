@@ -110,20 +110,13 @@ class MessageBubble extends StatelessWidget {
               isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
           children: [
             if (!isUser) ...[
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: colors.accent.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(13),
-                  border: Border.all(
-                    color: colors.accent.withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Icon(
-                  Icons.auto_awesome_rounded,
-                  color: colors.accentSoft,
-                  size: 19,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: Image.asset(
+                  'assets/images/qyvero_mark.png',
+                  width: 36,
+                  height: 36,
+                  fit: BoxFit.cover,
                 ),
               ),
               const SizedBox(width: 10),

@@ -145,7 +145,7 @@ class ChatController extends GetxController {
       );
 
   ChatMessage _welcomeMessage() => ChatMessage(
-        text: 'Hello! I am your AI assistant. Ask me anything.',
+        text: 'Hello! I am QYVERO. Ask me anything.',
         isUser: false,
       );
 

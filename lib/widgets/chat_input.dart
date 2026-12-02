@@ -341,7 +341,7 @@ class ChatInput extends StatelessWidget {
                       ),
                       cursorColor: colors.accentSoft,
                       decoration: InputDecoration(
-                        hintText: 'Message your AI assistant...',
+                        hintText: 'Message QYVERO...',
                         hintStyle: TextStyle(color: colors.hint, fontSize: 14),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,

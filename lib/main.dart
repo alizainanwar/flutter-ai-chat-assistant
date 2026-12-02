@@ -39,7 +39,7 @@ class MyApp extends StatelessWidget {
     final theme = Get.find<ThemeController>();
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'AI Chat Assistant',
+      title: 'QYVERO AI Assistant',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: theme.themeMode,

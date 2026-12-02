@@ -1,11 +1,11 @@
 {
-    "name": "flutter_ai_chat_assistant",
-    "short_name": "flutter_ai_chat_assistant",
+    "name": "QYVERO AI Assistant",
+    "short_name": "QYVERO",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "QYVERO AI Assistant app.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

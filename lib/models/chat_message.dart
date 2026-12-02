@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-/// One chat message: either from the user or from the AI assistant.
+/// One chat message: either from the user or from QYVERO.
 /// A user message can carry an uploaded image (stored as base64 so it
 /// survives in GetStorage with the rest of the chat history), or an
 /// uploaded PDF ([pdfBase64] + [pdfName]) that Gemini reads and answers
