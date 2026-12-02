@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// One styled text field for the login / sign up screens.
+/// One underlined text field for the login / sign up screens,
+/// like the reference design: icon on the left, plain underline.
 class AuthTextField extends StatelessWidget {
   const AuthTextField({
     super.key,
@@ -31,31 +32,23 @@ class AuthTextField extends StatelessWidget {
       obscureText: obscureText,
       keyboardType: keyboardType,
       onSubmitted: onSubmitted,
-      style: TextStyle(color: colors.text),
+      style: TextStyle(color: colors.text, fontSize: 16),
       cursorColor: colors.accent,
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: TextStyle(color: colors.muted),
-        prefixIcon: Icon(icon, color: colors.muted),
+        prefixIcon: Icon(icon, color: colors.muted, size: 22),
         suffixIcon: suffixIcon,
-        filled: true,
-        fillColor: colors.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+        border: UnderlineInputBorder(
           borderSide: BorderSide(color: colors.border),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+        enabledBorder: UnderlineInputBorder(
           borderSide: BorderSide(color: colors.border),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colors.accent),
+        focusedBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: colors.accent, width: 2),
         ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
       ),
     );
   }

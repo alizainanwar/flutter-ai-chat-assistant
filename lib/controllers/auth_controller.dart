@@ -110,6 +110,31 @@ class AuthController extends GetxController {
     }
   }
 
+  /// Sends a password-reset email to the address in the email field.
+  Future<void> sendPasswordReset() async {
+    final email = emailController.text.trim();
+    if (email.isEmpty) {
+      errorMessage.value = 'Enter your email first.';
+      return;
+    }
+    errorMessage.value = null;
+    isLoading.value = true;
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
+      Get.snackbar(
+        'Reset link sent',
+        'Check $email for the reset link.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } on FirebaseAuthException catch (e) {
+      errorMessage.value = _friendlyError(e);
+    } catch (_) {
+      errorMessage.value = 'Something went wrong. Try again.';
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
   Future<void> signOut() async {
     try {
       await _auth.signOut();
