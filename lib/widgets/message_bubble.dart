@@ -9,9 +9,9 @@ import '../theme/app_theme.dart';
 /// One chat bubble — the user's own design, theme-aware.
 /// User messages on the right (solid blue), assistant messages on the left
 /// (dark card in dark theme, light card in light theme).
-/// Text is selectable; AI messages have a copy button.
-/// Every bubble has a reply button — tapping it quotes that message
-/// above the input, and the reply carries the quote with it.
+/// Text is selectable; every bubble has a 3-dot menu with Copy and Reply.
+/// Reply quotes that message above the input, and the reply carries
+/// the quote with it.
 class MessageBubble extends StatelessWidget {
   const MessageBubble(this.message, {super.key, this.onReply});
 
@@ -292,25 +292,17 @@ class MessageBubble extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          if (onReply != null)
-                            InkWell(
-                              borderRadius: BorderRadius.circular(8),
-                              onTap: onReply,
-                              child: Padding(
-                                padding: const EdgeInsets.all(4),
-                                child: Icon(
-                                  Icons.reply_rounded,
-                                  size: 15,
-                                  color: isUser
-                                      ? Colors.white.withValues(alpha: 0.75)
-                                      : colors.muted,
-                                ),
-                              ),
+                          PopupMenuButton<String>(
+                            icon: Icon(
+                              Icons.more_vert_rounded,
+                              size: 16,
+                              color: isUser
+                                  ? Colors.white.withValues(alpha: 0.75)
+                                  : colors.muted,
                             ),
-                          if (!isUser)
-                            InkWell(
-                              borderRadius: BorderRadius.circular(8),
-                              onTap: () {
+                            padding: EdgeInsets.zero,
+                            onSelected: (value) {
+                              if (value == 'copy') {
                                 Clipboard.setData(
                                   ClipboardData(text: message.text),
                                 );
@@ -323,16 +315,52 @@ class MessageBubble extends StatelessWidget {
                                   margin: const EdgeInsets.all(12),
                                   duration: const Duration(seconds: 2),
                                 );
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.all(4),
-                                child: Icon(
-                                  Icons.copy_rounded,
-                                  size: 14,
-                                  color: colors.muted,
+                              } else if (value == 'reply') {
+                                onReply?.call();
+                              }
+                            },
+                            itemBuilder: (context) => [
+                              PopupMenuItem<String>(
+                                value: 'copy',
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.copy_rounded,
+                                      size: 16,
+                                      color: colors.text,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      'Copy',
+                                      style: TextStyle(
+                                        color: colors.text,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
+                              if (onReply != null)
+                                PopupMenuItem<String>(
+                                  value: 'reply',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.reply_rounded,
+                                        size: 16,
+                                        color: colors.text,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        'Reply',
+                                        style: TextStyle(
+                                          color: colors.text,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
                           const SizedBox(width: 5),
                           Text(
                             _time(message.time),
