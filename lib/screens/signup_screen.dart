@@ -14,9 +14,13 @@ class SignUpScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = Get.find<AuthController>();
-    return Scaffold(
-      backgroundColor: AppColors.of(context).background,
-      body: AuthLayout(form: _SignUpForm(auth: auth)),
+    // Sign up is always light (white), even though the chat inside is dark.
+    return Theme(
+      data: AppTheme.light,
+      child: Scaffold(
+        backgroundColor: AppColors.light.background,
+        body: AuthLayout(form: _SignUpForm(auth: auth)),
+      ),
     );
   }
 }

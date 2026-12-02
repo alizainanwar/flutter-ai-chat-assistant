@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// All colors of the app, in one light set (white). Widgets read them with
-/// `AppColors.of(context)`. The app is light only — no dark theme.
+/// All colors of the app, in two sets: dark (black navy, the user's own
+/// design) and light (white). Widgets read them with `AppColors.of(context)`,
+/// so switching the theme rebuilds every widget with the other set.
 /// No gradients anywhere.
 class AppColors {
   const AppColors({
@@ -28,9 +29,33 @@ class AppColors {
     required this.selectedTile,
   });
 
-  /// The app's colors. The app is light only, so this always returns the
-  /// light set.
-  static AppColors of(BuildContext context) => light;
+  /// Picks the set that matches the current theme brightness.
+  static AppColors of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? dark : light;
+
+  static const dark = AppColors(
+    background: Color(0xFF0B0F19),
+    surface: Color(0xFF111827),
+    field: Color(0xFF111B2B),
+    fieldBorder: Color(0xFF2A3B55),
+    chip: Color(0xFF1B2A40),
+    border: Color(0xFF202B3D),
+    cardBorder: Color(0xFF27364C),
+    text: Colors.white,
+    muted: Color(0xFF94A3B8),
+    hint: Color(0xFF718096),
+    aiBubble: Color(0xFF141E2F),
+    aiText: Colors.white,
+    aiTime: Color(0xFF94A3B8),
+    userBubble: Color(0xFF2563EB),
+    userText: Colors.white,
+    accent: Color(0xFF2563EB),
+    accentSoft: Color(0xFF60A5FA),
+    accentBright: Color(0xFF93C5FD),
+    primary: Color(0xFF3B82F6),
+    success: Color(0xFF22C55E),
+    selectedTile: Color(0xFF111827),
+  );
 
   static const light = AppColors(
     background: Colors.white,
@@ -120,10 +145,20 @@ class AppColors {
   final Color selectedTile;
 }
 
-/// The Material theme for the app shell.
+/// The two Material themes (light + dark) for the app shell.
 /// Widget colors come from [AppColors]; this covers dialogs, snackbars
 /// and other framework widgets.
 class AppTheme {
+  static ThemeData get dark => ThemeData(
+        brightness: Brightness.dark,
+        colorScheme: const ColorScheme.dark(
+          primary: Color(0xFF2563EB),
+          surface: Color(0xFF111827),
+        ),
+        scaffoldBackgroundColor: AppColors.dark.background,
+        useMaterial3: true,
+      );
+
   static ThemeData get light => ThemeData(
         brightness: Brightness.light,
         colorScheme: const ColorScheme.light(

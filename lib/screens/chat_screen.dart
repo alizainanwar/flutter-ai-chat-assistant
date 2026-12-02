@@ -4,13 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/chat_controller.dart';
+import '../controllers/theme_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/chat_drawer.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/suggested_prompts.dart';
 
-/// Main chat screen — light theme.
+/// Main chat screen — the user's own professional dark navy design,
+/// theme-aware (dark / light).
 /// Wide screens (desktop/web): the sidebar docks on the left, ChatGPT
 /// style, and the chat adjusts beside it. Phones: slide-over drawer.
 /// Stateless — all state lives in ChatController.
@@ -20,6 +22,7 @@ class ChatScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Get.find<ChatController>();
+    final theme = Get.find<ThemeController>();
     final colors = AppColors.of(context);
     final isWide = MediaQuery.of(context).size.width >= 900;
 
@@ -168,6 +171,11 @@ class ChatScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          _TopBarButton(
+            icon: theme.isDark.value ? Icons.light_mode : Icons.dark_mode,
+            tooltip: 'Switch theme',
+            onPressed: theme.toggleTheme,
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 10),
             child: _TopBarButton(
