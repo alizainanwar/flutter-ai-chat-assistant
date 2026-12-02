@@ -526,7 +526,7 @@ class ChatController extends GetxController {
       messages.add(
         ChatMessage(
           text:
-              'Sorry, I could not reach Gemini right now. Please check your API key and internet connection, then try again.',
+              'Sorry, I could not reach the AI right now. Please check your internet connection, then try again.',
           isUser: false,
         ),
       );
