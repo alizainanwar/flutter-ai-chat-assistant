@@ -53,6 +53,12 @@ class ChatMessage {
         'replyToIsUser': replyToIsUser,
       };
 
+  /// Same as [toMap] but without the image/PDF data — a Firestore
+  /// document caps at 1 MB, so attachments stay on the device only.
+  Map<String, dynamic> toCloudMap() => toMap()
+    ..['imageBase64'] = null
+    ..['pdfBase64'] = null;
+
   factory ChatMessage.fromMap(Map<String, dynamic> map) => ChatMessage(
         text: map['text'] as String,
         isUser: map['isUser'] as bool,

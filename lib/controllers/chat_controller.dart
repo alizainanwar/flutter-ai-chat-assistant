@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -22,6 +24,20 @@ class ChatController extends GetxController {
 
   static const _sessionsKey = 'chat_sessions';
   static const _oldHistoryKey = 'chat_history';
+
+  /// Which account the local cache belongs to.
+  static const _sessionsUidKey = 'chat_sessions_uid';
+
+  final _firestore = FirebaseFirestore.instance;
+
+  /// The signed-in user's id, null when logged out.
+  String? get _uid {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// All chats, newest first. The screen only watches [messages].
   final sessions = <ChatSession>[].obs;
@@ -80,13 +96,46 @@ class ChatController extends GetxController {
       sidebarWidth.value =
           savedWidth.toDouble().clamp(minSidebarWidth, maxSidebarWidth);
     }
-    if (!_loadSessions()) {
+    final loaded = _loadSessions();
+    if (!loaded) {
       sessions.add(_freshSession());
     }
     final active = sessions.first;
     activeSessionId.value = active.id;
     messages.assignAll(active.messages);
-    _saveSessions();
+    // Only save when the cache was genuinely empty — never overwrite
+    // another account's saved chats on this device.
+    if (loaded || _storage.read<String>(_sessionsUidKey) == null) {
+      _saveSessions();
+    }
+    // Per-account cloud sync: load this account's chats from Firestore,
+    // and keep them fresh when the user logs in or out.
+    _listenToAuth();
+    _refreshFromCloud();
+  }
+
+  /// Reacts to log in / log out while the app is open.
+  void _listenToAuth() {
+    try {
+      FirebaseAuth.instance.authStateChanges().listen((user) {
+        if (user == null) {
+          _onLoggedOut();
+        } else {
+          _refreshFromCloud();
+        }
+      });
+    } catch (_) {}
+  }
+
+  /// Logged out: clear the chats from the screen. The account's chats
+  /// stay in Firestore and in the local cache — nothing is deleted.
+  void _onLoggedOut() {
+    replyTarget.value = null;
+    sessions.clear();
+    final fresh = _freshSession();
+    sessions.add(fresh);
+    activeSessionId.value = fresh.id;
+    messages.assignAll(fresh.messages);
   }
 
   ChatSession _freshSession() => ChatSession(
@@ -124,6 +173,13 @@ class ChatController extends GetxController {
     try {
       final saved = _storage.read<List>(_sessionsKey);
       if (saved != null && saved.isNotEmpty) {
+        // The local cache belongs to one account — never show another
+        // account's chats from this device.
+        final cachedUid = _storage.read<String>(_sessionsUidKey);
+        final uid = _uid;
+        if (cachedUid != null && uid != null && cachedUid != uid) {
+          return false;
+        }
         final loaded = saved
             .map(
               (e) => ChatSession.fromMap(
@@ -170,7 +226,8 @@ class ChatController extends GetxController {
     }
   }
 
-  /// Copies the active chat's messages into its session, then saves all.
+  /// Copies the active chat's messages into its session, then saves all —
+  /// on this device and, when logged in, in the account's Firestore.
   void _saveSessions() {
     final active = _activeSession();
     if (active != null) {
@@ -178,10 +235,83 @@ class ChatController extends GetxController {
         ..clear()
         ..addAll(messages);
     }
+    _saveSessionsLocal();
+    _saveSessionsToCloud();
+  }
+
+  /// Local copy (this device), tagged with the account it belongs to.
+  void _saveSessionsLocal() {
     _storage.write(
       _sessionsKey,
       sessions.map((s) => s.toMap()).toList(),
     );
+    final uid = _uid;
+    if (uid != null) _storage.write(_sessionsUidKey, uid);
+  }
+
+  /// Cloud copy (the account): every chat as one Firestore document.
+  /// Attachments are stripped — Firestore caps a document at 1 MB.
+  /// Fire-and-forget: if it fails, the local copy still has the chats.
+  Future<void> _saveSessionsToCloud() async {
+    final uid = _uid;
+    if (uid == null) return;
+    try {
+      final col =
+          _firestore.collection('users').doc(uid).collection('chats');
+      final batch = _firestore.batch();
+      for (final s in sessions) {
+        batch.set(col.doc(s.id), s.toCloudMap());
+      }
+      await batch.commit();
+    } catch (_) {}
+  }
+
+  /// Loads this account's chats from Firestore and shows them.
+  /// If the account has no chats yet, the chats on this device are
+  /// uploaded instead, so nothing made before logging in is lost.
+  Future<void> _refreshFromCloud() async {
+    final uid = _uid;
+    if (uid == null) return;
+    try {
+      final snap = await _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('chats')
+          .get();
+      final loaded = <ChatSession>[];
+      for (final doc in snap.docs) {
+        try {
+          loaded.add(ChatSession.fromMap(doc.data()));
+        } catch (_) {
+          // Skip one bad chat, keep the rest.
+        }
+      }
+      if (loaded.isEmpty) {
+        await _saveSessionsToCloud();
+        return;
+      }
+      sessions.assignAll(loaded);
+      final active = sessions.first;
+      activeSessionId.value = active.id;
+      messages.assignAll(active.messages);
+      _saveSessionsLocal();
+    } catch (_) {
+      // Offline or Firestore not set up yet — local chats stay.
+    }
+  }
+
+  /// Removes one chat from the account's Firestore as well.
+  Future<void> _deleteSessionFromCloud(String id) async {
+    final uid = _uid;
+    if (uid == null) return;
+    try {
+      await _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('chats')
+          .doc(id)
+          .delete();
+    } catch (_) {}
   }
 
   /// Starts a fresh chat and makes it active.
@@ -210,6 +340,7 @@ class ChatController extends GetxController {
   void deleteChat(String id) {
     if (id == activeSessionId.value) replyTarget.value = null;
     sessions.removeWhere((s) => s.id == id);
+    _deleteSessionFromCloud(id);
     if (sessions.isEmpty) {
       final session = _freshSession();
       sessions.add(session);
@@ -243,16 +374,26 @@ class ChatController extends GetxController {
   /// Kept small (max 1024px, quality 75) so it stays light in storage.
   /// One attachment at a time: picking an image clears a pending PDF.
   Future<void> pickImage() async {
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1024,
-      imageQuality: 75,
-    );
-    if (picked == null) return;
-    pendingPdf.value = null;
-    pendingPdfName.value = '';
-    pendingImageMime = picked.mimeType ?? 'image/jpeg';
-    pendingImage.value = await picked.readAsBytes();
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        imageQuality: 75,
+      );
+      if (picked == null) return;
+      pendingPdf.value = null;
+      pendingPdfName.value = '';
+      pendingImageMime = picked.mimeType ?? 'image/jpeg';
+      pendingImage.value = await picked.readAsBytes();
+    } catch (e) {
+      Get.snackbar(
+        'Image pick nahi hua',
+        'App band kar ke dobara flutter run karo (hot restart nahi). Error: $e',
+        snackPosition: SnackPosition.BOTTOM,
+        margin: const EdgeInsets.all(12),
+        duration: const Duration(seconds: 5),
+      );
+    }
   }
 
   /// Removes the picked image without sending it.
@@ -266,33 +407,49 @@ class ChatController extends GetxController {
   final pendingPdfName = ''.obs;
 
   Future<void> pickPdf() async {
-    final files = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf'],
-    );
-    if (files.isEmpty) return;
-    final file = files.first;
-    final size = await file.length();
-    if (size != null && size > 10 * 1024 * 1024) {
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+      );
+      if (files.isEmpty) return;
+      final file = files.first;
+      final size = await file.length();
+      if (size != null && size > 10 * 1024 * 1024) {
+        Get.snackbar(
+          'PDF too large',
+          'Please pick a PDF under 10 MB.',
+          snackPosition: SnackPosition.BOTTOM,
+          margin: const EdgeInsets.all(12),
+          duration: const Duration(seconds: 3),
+        );
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      pendingImage.value = null;
+      pendingPdfName.value = file.name;
+      pendingPdf.value = bytes;
+    } catch (e) {
       Get.snackbar(
-        'PDF too large',
-        'Please pick a PDF under 10 MB.',
+        'PDF pick nahi hua',
+        'App band kar ke dobara flutter run karo (hot restart nahi). Error: $e',
         snackPosition: SnackPosition.BOTTOM,
         margin: const EdgeInsets.all(12),
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 5),
       );
-      return;
     }
-    final bytes = await file.readAsBytes();
-    pendingImage.value = null;
-    pendingPdfName.value = file.name;
-    pendingPdf.value = bytes;
   }
 
   /// Removes the picked PDF without sending it.
   void clearPendingPdf() {
     pendingPdf.value = null;
     pendingPdfName.value = '';
+  }
+
+  /// Sends a suggested prompt chip as a message.
+  void sendSuggestedPrompt(String prompt) {
+    inputController.text = prompt;
+    sendMessage();
   }
 
   void sendMessage() {

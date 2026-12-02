@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
+import 'controllers/auth_controller.dart';
 import 'controllers/chat_controller.dart';
 import 'controllers/model_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'firebase_options.dart';
-import 'screens/chat_screen.dart';
 import 'services/gemini_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/auth_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,6 +26,7 @@ void main() async {
   Get.put(GeminiService());
   Get.put(ModelController());
   Get.put(ThemeController());
+  Get.put(AuthController());
   Get.put(ChatController());
   runApp(const MyApp());
 }
@@ -41,7 +43,7 @@ class MyApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: theme.themeMode,
-      home: const ChatScreen(),
+      home: const AuthGate(),
     );
   }
 }

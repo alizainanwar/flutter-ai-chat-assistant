@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../controllers/auth_controller.dart';
 import '../controllers/chat_controller.dart';
 import '../controllers/model_controller.dart';
 import '../models/chat_session.dart';
@@ -215,6 +216,35 @@ class ChatSidebar extends StatelessWidget {
                   }),
                 ],
               ),
+            ),
+            Divider(height: 1, color: colors.border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Obx(() {
+                final auth = Get.find<AuthController>();
+                final email = auth.user.value?.email ?? '';
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (email.isNotEmpty)
+                      Text(
+                        email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: colors.muted, fontSize: 12),
+                      ),
+                    TextButton.icon(
+                      onPressed: () => auth.signOut(),
+                      icon: const Icon(Icons.logout, size: 18),
+                      label: const Text('Log out'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.muted,
+                        padding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ],
+                );
+              }),
             ),
           ],
         ),

@@ -23,6 +23,15 @@ class ChatSession {
         'messages': messages.map((m) => m.toMap()).toList(),
       };
 
+  /// Same as [toMap] but with each message's attachments stripped
+  /// (see [ChatMessage.toCloudMap]).
+  Map<String, dynamic> toCloudMap() => {
+        'id': id,
+        'title': title,
+        'createdAt': createdAt.toIso8601String(),
+        'messages': messages.map((m) => m.toCloudMap()).toList(),
+      };
+
   factory ChatSession.fromMap(Map<String, dynamic> map) => ChatSession(
         id: map['id'] as String,
         title: map['title'] as String,

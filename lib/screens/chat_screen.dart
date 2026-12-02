@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/chat_drawer.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
+import '../widgets/suggested_prompts.dart';
 
 /// Main chat screen — the user's own professional dark navy design,
 /// theme-aware (dark / light).
@@ -59,6 +60,13 @@ class ChatScreen extends StatelessWidget {
                 },
               ),
             ),
+          ),
+          // Suggested prompts on a fresh chat — hidden once the user
+          // has sent a message.
+          Obx(
+            () => c.messages.any((m) => m.isUser)
+                ? const SizedBox.shrink()
+                : SuggestedPrompts(onPrompt: c.sendSuggestedPrompt),
           ),
           Container(
             decoration: BoxDecoration(
