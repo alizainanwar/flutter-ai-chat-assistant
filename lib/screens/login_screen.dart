@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/auth_glass_card.dart';
+import '../widgets/auth_logo_mark.dart';
 import '../widgets/auth_round_button.dart';
 import '../widgets/auth_text_field.dart';
 import '../widgets/auth_waves.dart';
@@ -27,12 +29,12 @@ class LoginScreen extends StatelessWidget {
             child: Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
+                  horizontal: 24,
                   vertical: 24,
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 400),
-                  child: _LoginForm(auth: auth),
+                  child: AuthGlassCard(child: _LoginForm(auth: auth)),
                 ),
               ),
             ),
@@ -54,6 +56,8 @@ class _LoginForm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const Center(child: AuthLogoMark()),
+        const SizedBox(height: 16),
         Text(
           'Login',
           textAlign: TextAlign.center,
@@ -63,7 +67,7 @@ class _LoginForm extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        const SizedBox(height: 40),
+        const SizedBox(height: 28),
         AuthTextField(
           controller: auth.emailController,
           hint: 'Email',
