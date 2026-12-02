@@ -16,6 +16,15 @@ class AuthController extends GetxController {
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
 
+  /// Password fields start hidden; the eye icon toggles them.
+  final obscurePassword = true.obs;
+  final obscureConfirmPassword = true.obs;
+
+  void togglePasswordVisibility() =>
+      obscurePassword.value = !obscurePassword.value;
+  void toggleConfirmPasswordVisibility() =>
+      obscureConfirmPassword.value = !obscureConfirmPassword.value;
+
   @override
   void onInit() {
     super.onInit();

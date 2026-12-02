@@ -12,6 +12,7 @@ class AuthTextField extends StatelessWidget {
     this.obscureText = false,
     this.keyboardType,
     this.onSubmitted,
+    this.suffixIcon,
   });
 
   final TextEditingController controller;
@@ -20,6 +21,7 @@ class AuthTextField extends StatelessWidget {
   final bool obscureText;
   final TextInputType? keyboardType;
   final void Function(String)? onSubmitted;
+  final Widget? suffixIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +37,7 @@ class AuthTextField extends StatelessWidget {
         hintText: hint,
         hintStyle: TextStyle(color: colors.muted),
         prefixIcon: Icon(icon, color: colors.muted),
+        suffixIcon: suffixIcon,
         filled: true,
         fillColor: colors.surface,
         border: OutlineInputBorder(
