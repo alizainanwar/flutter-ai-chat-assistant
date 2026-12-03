@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -60,21 +62,38 @@ class MessageBubble extends StatelessWidget {
   void _showImage(BuildContext context, AppColors colors) {
     Get.dialog(
       Dialog(
-        backgroundColor: colors.background,
-        insetPadding: const EdgeInsets.all(16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: InteractiveViewer(
-            child: Image.memory(
-              message.imageBytes!,
-              fit: BoxFit.contain,
+        backgroundColor: Colors.black,
+        insetPadding: EdgeInsets.zero,
+        shape: const RoundedRectangleBorder(),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _ImageViewer(bytes: message.imageBytes!),
+            Positioned(
+              top: 14,
+              right: 14,
+              child: IconButton(
+                onPressed: () => Get.back(),
+                icon: const Icon(Icons.close, color: Colors.white),
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.black54,
+                ),
+              ),
             ),
-          ),
+            const Positioned(
+              bottom: 22,
+              left: 0,
+              right: 0,
+              child: Text(
+                'Pinch or double-tap to zoom',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+            ),
+          ],
         ),
       ),
+      barrierColor: Colors.black,
     );
   }
 
@@ -381,6 +400,65 @@ class MessageBubble extends StatelessWidget {
             ),
             if (isUser) const SizedBox(width: 4),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-screen image viewer: pinch to zoom in/out, pan around, and
+/// double-tap to toggle between fit and 2.5x zoom (centred on the
+/// screen). Pinch alone was not enough on phones — the dialog was
+/// small and the zoom had no room — so the viewer is now full screen.
+class _ImageViewer extends StatefulWidget {
+  const _ImageViewer({required this.bytes});
+
+  final Uint8List bytes;
+
+  @override
+  State<_ImageViewer> createState() => _ImageViewerState();
+}
+
+class _ImageViewerState extends State<_ImageViewer> {
+  final _controller = TransformationController();
+  bool _zoomed = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Double-tap toggles between fit and 2.5x, zoomed into the
+  /// centre of the screen.
+  void _onDoubleTap() {
+    final size = MediaQuery.of(context).size;
+    if (_zoomed) {
+      _controller.value = Matrix4.identity();
+    } else {
+      _controller.value = Matrix4.identity()
+        ..translate(size.width / 2, size.height / 2)
+        ..scale(2.5)
+        ..translate(-size.width / 2, -size.height / 2);
+    }
+    setState(() => _zoomed = !_zoomed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onDoubleTap: _onDoubleTap,
+      child: InteractiveViewer(
+        transformationController: _controller,
+        minScale: 0.5,
+        maxScale: 4.0,
+        panEnabled: true,
+        scaleEnabled: true,
+        child: Center(
+          child: Image.memory(
+            widget.bytes,
+            fit: BoxFit.contain,
+          ),
         ),
       ),
     );

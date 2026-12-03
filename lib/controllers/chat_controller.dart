@@ -30,6 +30,11 @@ class ChatController extends GetxController {
 
   final _firestore = FirebaseFirestore.instance;
 
+  /// True when saved chats existed but could not be read (corrupt).
+  /// While true, the app never saves over them — a fresh empty chat
+  /// must not wipe the saved data just because the load failed.
+  bool _localLoadCorrupt = false;
+
   /// The signed-in user's id, null when logged out.
   String? get _uid {
     try {
@@ -104,8 +109,10 @@ class ChatController extends GetxController {
     activeSessionId.value = active.id;
     messages.assignAll(active.messages);
     // Only save when the cache was genuinely empty — never overwrite
-    // another account's saved chats on this device.
-    if (loaded || _storage.read<String>(_sessionsUidKey) == null) {
+    // another account's saved chats on this device, and never save a
+    // fresh empty chat over saved data the load could not read.
+    if (!_localLoadCorrupt &&
+        (loaded || _storage.read<String>(_sessionsUidKey) == null)) {
       _saveSessions();
     }
     // Per-account cloud sync: load this account's chats from Firestore,
@@ -169,6 +176,9 @@ class ChatController extends GetxController {
 
   /// Loads saved chats. Returns true if any were found.
   /// Migrates the old Day 3 single history into one chat.
+  /// One corrupt chat is skipped, the rest are kept. If saved data
+  /// existed but nothing could be read, [_localLoadCorrupt] is set
+  /// so the fresh session never overwrites it.
   bool _loadSessions() {
     try {
       final saved = _storage.read<List>(_sessionsKey);
@@ -180,31 +190,48 @@ class ChatController extends GetxController {
         if (cachedUid != null && uid != null && cachedUid != uid) {
           return false;
         }
-        final loaded = saved
-            .map(
-              (e) => ChatSession.fromMap(
+        final loaded = <ChatSession>[];
+        for (final e in saved) {
+          try {
+            loaded.add(
+              ChatSession.fromMap(
                 Map<String, dynamic>.from(e as Map),
               ),
-            )
-            .toList();
-        if (loaded.isEmpty) return false;
+            );
+          } catch (_) {
+            // Skip one corrupt chat, keep the rest.
+          }
+        }
+        if (loaded.isEmpty) {
+          _localLoadCorrupt = true;
+          return false;
+        }
         sessions.assignAll(loaded);
         return true;
       }
     } catch (_) {
-      // Fall through to the Day 3 migration below.
+      // The saved list itself is unreadable — do not overwrite it.
+      _localLoadCorrupt = true;
     }
     try {
       final old = _storage.read<List>(_oldHistoryKey);
       if (old == null || old.isEmpty) return false;
-      final oldMessages = old
-          .map(
-            (e) => ChatMessage.fromMap(
+      final oldMessages = <ChatMessage>[];
+      for (final e in old) {
+        try {
+          oldMessages.add(
+            ChatMessage.fromMap(
               Map<String, dynamic>.from(e as Map),
             ),
-          )
-          .toList();
-      if (oldMessages.isEmpty) return false;
+          );
+        } catch (_) {
+          // Skip one corrupt message, keep the rest.
+        }
+      }
+      if (oldMessages.isEmpty) {
+        _localLoadCorrupt = true;
+        return false;
+      }
       String? firstUserText;
       for (final m in oldMessages) {
         if (m.isUser) {
@@ -222,6 +249,7 @@ class ChatController extends GetxController {
       _storage.remove(_oldHistoryKey);
       return true;
     } catch (_) {
+      _localLoadCorrupt = true;
       return false;
     }
   }

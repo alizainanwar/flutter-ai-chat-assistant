@@ -32,16 +32,31 @@ class ChatSession {
         'messages': messages.map((m) => m.toCloudMap()).toList(),
       };
 
-  factory ChatSession.fromMap(Map<String, dynamic> map) => ChatSession(
-        id: map['id'] as String,
-        title: map['title'] as String,
-        createdAt: DateTime.parse(map['createdAt'] as String),
-        messages: (map['messages'] as List)
-            .map(
-              (e) => ChatMessage.fromMap(
-                Map<String, dynamic>.from(e as Map),
-              ),
-            )
-            .toList(),
-      );
+  /// One corrupt message is skipped, the rest of the chat is kept.
+  /// A corrupt id/title/date still drops the whole chat — the
+  /// controller skips that chat and keeps the others.
+  factory ChatSession.fromMap(Map<String, dynamic> map) {
+    final messages = <ChatMessage>[];
+    final raw = map['messages'];
+    if (raw is List) {
+      for (final e in raw) {
+        try {
+          messages.add(
+            ChatMessage.fromMap(
+              Map<String, dynamic>.from(e as Map),
+            ),
+          );
+        } catch (_) {
+          // Skip one corrupt message, keep the rest of the chat.
+        }
+      }
+    }
+    return ChatSession(
+      id: map['id'] as String,
+      title: map['title']?.toString() ?? 'New chat',
+      createdAt: DateTime.tryParse(map['createdAt']?.toString() ?? '') ??
+          DateTime.now(),
+      messages: messages,
+    );
+  }
 }
