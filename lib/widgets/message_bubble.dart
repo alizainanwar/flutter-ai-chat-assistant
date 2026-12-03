@@ -158,7 +158,11 @@ class MessageBubble extends StatelessWidget {
                 // longer text wraps to the next line inside it.
                 constraints: BoxConstraints.tightFor(width: maxWidth),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  // stretch: the bubble must fill the whole fixed
+                  // width. With start it shrank to its text, so a
+                  // user bubble sat at the left of its (right-aligned)
+                  // column and both chats looked left-aligned.
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
