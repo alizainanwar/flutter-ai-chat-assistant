@@ -56,6 +56,24 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    // Laptop touchpad pinch-to-zoom (two fingers): Chrome sends it as a
+    // wheel event with Ctrl held down, and the Flutter engine swallows
+    // it, so the page never zooms. Catch it first (capture phase, before
+    // Flutter's listener) and zoom the page ourselves. Normal two-finger
+    // scroll (no Ctrl) is left alone so scrolling still works.
+    (function () {
+      var zoom = 1;
+      window.addEventListener('wheel', function (e) {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        zoom += e.deltaY < 0 ? 0.1 : -0.1;
+        zoom = Math.min(2.5, Math.max(0.5, zoom));
+        document.body.style.zoom = zoom;
+      }, { passive: false, capture: true });
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
