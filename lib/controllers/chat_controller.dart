@@ -385,6 +385,13 @@ class ChatController extends GetxController {
   /// Deletes the chat that is open right now.
   void deleteCurrentChat() => deleteChat(activeSessionId.value);
 
+  /// Deletes one message from the active chat (not the whole chat).
+  /// Called from the message's 3-dot menu.
+  void deleteMessage(ChatMessage message) {
+    messages.remove(message);
+    _saveSessions();
+  }
+
   /// Renames a chat from the sidebar. Empty names are ignored.
   /// The new name sticks — the first-message auto-title only applies
   /// while the title is still 'New chat'.

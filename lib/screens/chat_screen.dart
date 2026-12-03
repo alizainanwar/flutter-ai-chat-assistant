@@ -55,6 +55,7 @@ class ChatScreen extends StatelessWidget {
                     child: MessageBubble(
                       c.messages[index],
                       onReply: () => c.startReply(c.messages[index]),
+                      onDelete: () => c.deleteMessage(c.messages[index]),
                     ),
                   );
                 },
