@@ -34,6 +34,16 @@
        was blocked, so zooming the chat did nothing). -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 
+  <!-- Let the browser pinch-zoom the chat on phones (two fingers),
+       like a normal web page. Flutter sets touch-action none on its
+       canvas, which blocks the browser's pinch-zoom — override it so
+       the user can zoom the chat in and out easily. -->
+  <style>
+    flutter-view, flt-glass-pane, flt-glass-pane canvas {
+      touch-action: pinch-zoom !important;
+    }
+  </style>
+
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">

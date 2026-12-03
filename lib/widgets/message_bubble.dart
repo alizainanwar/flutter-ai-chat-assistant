@@ -151,7 +151,12 @@ class MessageBubble extends StatelessWidget {
             ],
             Flexible(
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxWidth),
+                // Fixed width for every bubble (user and AI alike):
+                // a short message used to make a narrow bubble and a
+                // long one a wide bubble, so two messages looked
+                // different lengths. Now all are the same width and
+                // longer text wraps to the next line inside it.
+                constraints: BoxConstraints.tightFor(width: maxWidth),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
