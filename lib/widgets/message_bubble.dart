@@ -12,6 +12,8 @@ import '../theme/app_theme.dart';
 /// One chat bubble — the user's own design, theme-aware.
 /// User messages on the right (solid blue), assistant messages on the left
 /// (dark card in dark theme, light card in light theme).
+/// Bubbles hug their content up to a cap (580px max, or 80% of the chat
+/// column when narrower) — a short message gets a small bubble.
 /// Text is selectable. The action row (copy, delete, reply, time) is
 /// hidden until the message is tapped, then it appears below the bubble,
 /// right-aligned under it, for user and AI messages alike.
@@ -162,10 +164,12 @@ class _MessageBubbleState extends State<MessageBubble> {
     // Measure the chat column itself, not the screen: on desktop the
     // docked sidebar (~250px) makes the column narrower than the
     // screen, so a screen-width bubble filled the whole column and
-    // the user message looked just like the reply. Every bubble
-    // keeps the same width (580px max, or 80% of the column when
-    // the column is narrower), user on the right, AI on the left,
-    // with clear empty space on the opposite side.
+    // the user message looked just like the reply. Bubbles hug their
+    // content up to a cap (580px max, or 80% of the column when the
+    // column is narrower): a short message gets a small bubble that
+    // ends where the text ends, a long one wraps at the cap. User on
+    // the right, AI on the left, with clear empty space on the
+    // opposite side.
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = math.min(580.0, constraints.maxWidth * 0.8);
@@ -204,19 +208,30 @@ class _MessageBubbleState extends State<MessageBubble> {
                 ],
                 Flexible(
                   child: ConstrainedBox(
-                    // Fixed width for every bubble (user and AI alike):
-                    // a short message used to make a narrow bubble and a
-                    // long one a wide bubble, so two messages looked
-                    // different lengths. Now all are the same width and
-                    // longer text wraps to the next line inside it.
-                    constraints: BoxConstraints.tightFor(width: maxWidth),
-                    child: Column(
-                      // stretch: the bubble must fill the whole fixed
-                      // width. With start it shrank to its text, so a
-                      // user bubble sat at the left of its (right-aligned)
-                      // column and both chats looked left-aligned.
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
+                    // Max width only — the bubble hugs its content:
+                    // a short message makes a small bubble that ends
+                    // where the text ends, and a long one wraps at
+                    // the cap. (It used to be tightFor(width), so
+                    // every bubble was the same full width and a
+                    // short message sat in a mostly empty box.)
+                    constraints: BoxConstraints(maxWidth: maxWidth),
+                    // IntrinsicWidth sizes the column to its widest
+                    // child (the bubble, or the action row when it is
+                    // shown) instead of the full cap: without it the
+                    // column's stretch alignment forces every child
+                    // to the incoming max width, so the bubble would
+                    // stay full-width. With it the bubble hugs its
+                    // content and the action row still sits at the
+                    // bubble's right edge.
+                    child: IntrinsicWidth(
+                      child: Column(
+                        // stretch: the bubble fills the column width
+                        // (its own content width, or the action row's
+                        // width when that is wider), and the action
+                        // row's end-alignment keeps its icons at the
+                        // bubble's right edge.
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
                       children: [
                         Listener(
                           onPointerDown: (event) =>
@@ -463,6 +478,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                           ),
                         ],
                       ],
+                    ),
                     ),
                   ),
                 ),

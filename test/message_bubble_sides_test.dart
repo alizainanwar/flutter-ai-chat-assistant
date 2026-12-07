@@ -4,10 +4,13 @@ import 'package:flutter_ai_chat_assistant/widgets/message_bubble.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
-/// Desktop bubble sides: every bubble keeps the same width (580px max,
-/// 80% of the chat column when narrower), the user bubble sits on the
-/// RIGHT and the AI bubble on the LEFT, with empty space on the
-/// opposite side so the sender is clear at a glance.
+/// Bubbles hug their content up to a cap (580px max, or 80% of the
+/// chat column when narrower): a short message gets a small bubble
+/// that ends where the text ends, a long one wraps at the cap. The
+/// user bubble sits on the RIGHT and the AI bubble on the LEFT, with
+/// empty space on the opposite side so the sender is clear at a
+/// glance. (The old "every bubble the same width" rule was dropped
+/// 7 Dec 2026 — a short message in a full-width box looked bad.)
 void main() {
   Finder bubbleBox(Color color) => find.byWidgetPredicate(
     (w) =>
@@ -28,7 +31,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('user bubble is right-aligned at desktop width', (tester) async {
+  const userColor = Color(0xFF2563EB);
+  const aiColor = Color(0xFFF8FAFC);
+  const longText =
+      'Object-Oriented Programming (OOP) is a programming paradigm '
+      'based on the concept of objects, which can contain data and code. '
+      'The goal of OOP is to mirror real-world entities in code, making '
+      'software more modular, reusable, and easier to maintain.';
+
+  testWidgets('short user bubble is small and right-aligned at desktop',
+      (tester) async {
     await pumpBubble(
       tester,
       MessageBubble(
@@ -39,22 +51,21 @@ void main() {
       size: const Size(1200, 900),
     );
 
-    final box = bubbleBox(const Color(0xFF2563EB));
+    final box = bubbleBox(userColor);
     expect(box, findsOneWidget);
-    final topLeft = tester.getTopLeft(box);
-    final topRight = tester.getTopRight(box);
     final width = tester.getSize(box).width;
 
-    // Same fixed width as every other bubble, not the full column.
-    expect(width, 580);
+    // Hugs the short text — far below the 580 cap.
+    expect(width, lessThan(200));
     // Right edge at the column's right edge (minus the 12px padding
     // and the 4px trailing spacer after a user bubble).
-    expect(topRight.dx, moreOrLessEquals(1200 - 12 - 4));
+    expect(tester.getTopRight(box).dx, moreOrLessEquals(1200 - 12 - 4));
     // Clear empty space on the left: the bubble starts past halfway.
-    expect(topLeft.dx, greaterThan(500));
+    expect(tester.getTopLeft(box).dx, greaterThan(500));
   });
 
-  testWidgets('AI bubble is left-aligned at desktop width', (tester) async {
+  testWidgets('short AI bubble is small and left-aligned at desktop',
+      (tester) async {
     await pumpBubble(
       tester,
       MessageBubble(
@@ -65,20 +76,20 @@ void main() {
       size: const Size(1200, 900),
     );
 
-    final box = bubbleBox(const Color(0xFFF8FAFC));
+    final box = bubbleBox(aiColor);
     expect(box, findsOneWidget);
-    final topLeft = tester.getTopLeft(box);
-    final topRight = tester.getTopRight(box);
     final width = tester.getSize(box).width;
 
-    expect(width, 580);
+    // The Markdown reply hugs its short text too — far below the cap.
+    expect(width, lessThan(300));
     // Left edge just after the 12px padding + 36px avatar + 10px gap.
-    expect(topLeft.dx, moreOrLessEquals(12 + 36 + 10));
+    expect(tester.getTopLeft(box).dx, moreOrLessEquals(12 + 36 + 10));
     // Clear empty space on the right.
-    expect(topRight.dx, lessThan(800));
+    expect(tester.getTopRight(box).dx, lessThan(800));
   });
 
-  testWidgets('user and AI bubbles have the same width', (tester) async {
+  testWidgets('short user bubble is narrower than a long AI bubble',
+      (tester) async {
     await pumpBubble(
       tester,
       MessageBubble(
@@ -88,36 +99,52 @@ void main() {
       ),
       size: const Size(1200, 900),
     );
-    final userWidth = tester.getSize(bubbleBox(const Color(0xFF2563EB))).width;
+    final userWidth = tester.getSize(bubbleBox(userColor)).width;
 
     await pumpBubble(
       tester,
       MessageBubble(
-        ChatMessage(text: 'Hello there', isUser: false),
+        ChatMessage(text: longText, isUser: false),
         onReply: () {},
         onDelete: () {},
       ),
       size: const Size(1200, 900),
     );
-    final aiWidth = tester.getSize(bubbleBox(const Color(0xFFF8FAFC))).width;
+    final aiWidth = tester.getSize(bubbleBox(aiColor)).width;
 
-    expect(userWidth, aiWidth);
+    expect(userWidth, lessThan(aiWidth));
   });
 
-  testWidgets('bubble width is capped at 80% of a narrow column', (
-    tester,
-  ) async {
+  testWidgets('long message caps at 580px at desktop width', (tester) async {
     await pumpBubble(
       tester,
       MessageBubble(
-        ChatMessage(text: 'Hello', isUser: true),
+        ChatMessage(text: longText, isUser: false),
+        onReply: () {},
+        onDelete: () {},
+      ),
+      size: const Size(1200, 900),
+    );
+
+    final box = bubbleBox(aiColor);
+    expect(box, findsOneWidget);
+    expect(tester.getSize(box).width, moreOrLessEquals(580));
+    // Still left-aligned at the cap.
+    expect(tester.getTopLeft(box).dx, moreOrLessEquals(12 + 36 + 10));
+  });
+
+  testWidgets('long message caps at 80% of a narrow column', (tester) async {
+    await pumpBubble(
+      tester,
+      MessageBubble(
+        ChatMessage(text: longText, isUser: true),
         onReply: () {},
         onDelete: () {},
       ),
       size: const Size(600, 900),
     );
 
-    final box = bubbleBox(const Color(0xFF2563EB));
+    final box = bubbleBox(userColor);
     expect(box, findsOneWidget);
     // 80% of the 600px column = 480, below the 580 cap.
     expect(tester.getSize(box).width, moreOrLessEquals(480));
@@ -126,10 +153,9 @@ void main() {
     expect(tester.getTopRight(box).dx, moreOrLessEquals(600 - 12 - 4));
   });
 
-  testWidgets('phone width behaves like desktop: same sides, same width', (
-    tester,
-  ) async {
-    // User bubble at phone width (360px).
+  testWidgets('phone width behaves like desktop: hug, right/left sides',
+      (tester) async {
+    // Short user bubble at phone width (360px).
     await pumpBubble(
       tester,
       MessageBubble(
@@ -139,34 +165,34 @@ void main() {
       ),
       size: const Size(360, 900),
     );
-    final userBox = bubbleBox(const Color(0xFF2563EB));
+    final userBox = bubbleBox(userColor);
     expect(userBox, findsOneWidget);
     final userWidth = tester.getSize(userBox).width;
-    // 80% of the 360px column = 288, below the 580 cap.
-    expect(userWidth, moreOrLessEquals(288));
+    // Small bubble, far below the 288 cap (80% of 360).
+    expect(userWidth, lessThan(200));
     // Right-aligned: right edge at the column's right edge (minus
     // the 12px padding and the 4px trailing spacer).
     expect(tester.getTopRight(userBox).dx, moreOrLessEquals(360 - 12 - 4));
 
-    // AI bubble at phone width (360px).
+    // Long AI bubble at phone width (360px).
     await pumpBubble(
       tester,
       MessageBubble(
-        ChatMessage(text: 'Hello there', isUser: false),
+        ChatMessage(text: longText, isUser: false),
         onReply: () {},
         onDelete: () {},
       ),
       size: const Size(360, 900),
     );
-    final aiBox = bubbleBox(const Color(0xFFF8FAFC));
+    final aiBox = bubbleBox(aiColor);
     expect(aiBox, findsOneWidget);
-    final aiWidth = tester.getSize(aiBox).width;
-    expect(aiWidth, moreOrLessEquals(288));
+    // Caps at 80% of the 360px column = 288.
+    expect(tester.getSize(aiBox).width, moreOrLessEquals(288));
     // Left-aligned: left edge just after the 12px padding + 36px
     // avatar + 10px gap.
     expect(tester.getTopLeft(aiBox).dx, moreOrLessEquals(12 + 36 + 10));
 
-    // Same width on the phone, like on desktop.
-    expect(userWidth, aiWidth);
+    // The short user bubble is narrower than the capped AI bubble.
+    expect(userWidth, lessThan(tester.getSize(aiBox).width));
   });
 }
