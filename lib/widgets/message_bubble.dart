@@ -13,7 +13,8 @@ import '../theme/app_theme.dart';
 /// User messages on the right (solid blue), assistant messages on the left
 /// (dark card in dark theme, light card in light theme).
 /// Text is selectable. The action row (copy, delete, reply, time) is
-/// hidden until the message is tapped, then it appears below the bubble.
+/// hidden until the message is tapped, then it appears below the bubble,
+/// right-aligned under it, for user and AI messages alike.
 /// Reply quotes that message above the input, and the reply carries
 /// the quote with it.
 class MessageBubble extends StatefulWidget {
@@ -413,6 +414,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                           const SizedBox(height: 4),
                           Row(
                             mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               GestureDetector(
                                 onTap: () => _copyMessage(colors),

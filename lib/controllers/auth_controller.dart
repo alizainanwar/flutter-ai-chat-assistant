@@ -2,15 +2,32 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'chat_controller.dart';
+
 /// Real login / sign up with Firebase Auth (email + password).
-/// The app shows the login screen until this says a user is signed in.
+/// The app shows the login screen until this says a user is signed in —
+/// or the user continues as a guest (see [isGuest]).
 class AuthController extends GetxController {
-  final _auth = FirebaseAuth.instance;
+  /// Firebase Auth, or null when Firebase is not initialised (tests, or
+  /// a failed init) — login then reports a friendly error instead of
+  /// crashing on construction.
+  FirebaseAuth? get _auth {
+    try {
+      return FirebaseAuth.instance;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// The signed-in user, null when logged out.
   final user = Rxn<User>();
   final isLoading = false.obs;
   final errorMessage = Rxn<String>();
+
+  /// True while chatting as a guest (no account). Session-only: a fresh
+  /// app start shows the login screen again. The guest's chats are
+  /// saved locally and never synced to an account.
+  final isGuest = false.obs;
 
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
@@ -29,10 +46,31 @@ class AuthController extends GetxController {
   void onInit() {
     super.onInit();
     try {
-      _auth.authStateChanges().listen((u) => user.value = u);
+      _auth?.authStateChanges().listen((u) {
+        user.value = u;
+        // A real sign-in ends guest mode.
+        if (u != null) isGuest.value = false;
+      });
     } catch (_) {
       // Firebase not initialised — stay logged out.
     }
+  }
+
+  /// Enters the chat without an account. No Firebase call.
+  void continueAsGuest() {
+    isGuest.value = true;
+    if (Get.isRegistered<ChatController>()) {
+      Get.find<ChatController>().enterGuestMode();
+    }
+  }
+
+  /// Leaves guest mode and shows the login screen again. The guest
+  /// chats stay saved on this device and come back next time.
+  void exitGuest() {
+    if (Get.isRegistered<ChatController>()) {
+      Get.find<ChatController>().exitGuestMode();
+    }
+    isGuest.value = false;
   }
 
   String _friendlyError(FirebaseAuthException e) {
@@ -74,9 +112,14 @@ class AuthController extends GetxController {
   Future<void> signIn() async {
     if (!_fieldsOk()) return;
     errorMessage.value = null;
+    final auth = _auth;
+    if (auth == null) {
+      errorMessage.value = 'Something went wrong. Try again.';
+      return;
+    }
     isLoading.value = true;
     try {
-      await _auth.signInWithEmailAndPassword(
+      await auth.signInWithEmailAndPassword(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
@@ -94,9 +137,14 @@ class AuthController extends GetxController {
   Future<void> signUp() async {
     if (!_fieldsOk(needConfirm: true)) return;
     errorMessage.value = null;
+    final auth = _auth;
+    if (auth == null) {
+      errorMessage.value = 'Something went wrong. Try again.';
+      return;
+    }
     isLoading.value = true;
     try {
-      await _auth.createUserWithEmailAndPassword(
+      await auth.createUserWithEmailAndPassword(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
@@ -118,9 +166,14 @@ class AuthController extends GetxController {
       return;
     }
     errorMessage.value = null;
+    final auth = _auth;
+    if (auth == null) {
+      errorMessage.value = 'Something went wrong. Try again.';
+      return;
+    }
     isLoading.value = true;
     try {
-      await _auth.sendPasswordResetEmail(email: email);
+      await auth.sendPasswordResetEmail(email: email);
       Get.snackbar(
         'Reset link sent',
         'Check $email for the reset link.',
@@ -137,8 +190,9 @@ class AuthController extends GetxController {
 
   Future<void> signOut() async {
     try {
-      await _auth.signOut();
+      await _auth?.signOut();
     } catch (_) {}
+    isGuest.value = false;
   }
 
   void clearError() => errorMessage.value = null;

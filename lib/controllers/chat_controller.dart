@@ -25,10 +25,27 @@ class ChatController extends GetxController {
   static const _sessionsKey = 'chat_sessions';
   static const _oldHistoryKey = 'chat_history';
 
+  /// Local key for guest chats. Guest chats never leave this device:
+  /// they are stored separately from account chats and never synced.
+  static const _guestSessionsKey = 'chat_sessions_guest';
+
   /// Which account the local cache belongs to.
   static const _sessionsUidKey = 'chat_sessions_uid';
 
-  final _firestore = FirebaseFirestore.instance;
+  /// Firestore, or null when Firebase is not initialised (tests, or a
+  /// failed init) — cloud sync is best-effort, the local copy is the truth.
+  FirebaseFirestore? get _firestore {
+    try {
+      return FirebaseFirestore.instance;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// True while chatting as a guest (no account). Set by
+  /// [enterGuestMode]/[exitGuestMode], which AuthController calls when
+  /// the user continues as a guest or goes back to log in.
+  final isGuestMode = false.obs;
 
   /// True when saved chats existed but could not be read (corrupt).
   /// While true, the app never saves over them — a fresh empty chat
@@ -179,16 +196,23 @@ class ChatController extends GetxController {
   /// One corrupt chat is skipped, the rest are kept. If saved data
   /// existed but nothing could be read, [_localLoadCorrupt] is set
   /// so the fresh session never overwrites it.
-  bool _loadSessions() {
+  /// [guest] picks the store: guest chats live under their own key
+  /// and are never mixed with account chats. Defaults to the current
+  /// mode ([isGuestMode]).
+  bool _loadSessions({bool? guest}) {
+    final useGuest = guest ?? isGuestMode.value;
+    final key = useGuest ? _guestSessionsKey : _sessionsKey;
     try {
-      final saved = _storage.read<List>(_sessionsKey);
+      final saved = _storage.read<List>(key);
       if (saved != null && saved.isNotEmpty) {
         // The local cache belongs to one account — never show another
-        // account's chats from this device.
-        final cachedUid = _storage.read<String>(_sessionsUidKey);
-        final uid = _uid;
-        if (cachedUid != null && uid != null && cachedUid != uid) {
-          return false;
+        // account's chats from this device. Guests have no account.
+        if (!useGuest) {
+          final cachedUid = _storage.read<String>(_sessionsUidKey);
+          final uid = _uid;
+          if (cachedUid != null && uid != null && cachedUid != uid) {
+            return false;
+          }
         }
         final loaded = <ChatSession>[];
         for (final e in saved) {
@@ -213,6 +237,9 @@ class ChatController extends GetxController {
       // The saved list itself is unreadable — do not overwrite it.
       _localLoadCorrupt = true;
     }
+    // Old single-history migration — account chats only; guest chats
+    // start fresh and never pull in old account data.
+    if (useGuest) return false;
     try {
       final old = _storage.read<List>(_oldHistoryKey);
       if (old == null || old.isEmpty) return false;
@@ -256,37 +283,47 @@ class ChatController extends GetxController {
 
   /// Copies the active chat's messages into its session, then saves all —
   /// on this device and, when logged in, in the account's Firestore.
-  void _saveSessions() {
+  /// Guest chats save locally only, under their own key.
+  /// [guest] picks the store; defaults to the current mode.
+  void _saveSessions({bool? guest}) {
+    final useGuest = guest ?? isGuestMode.value;
     final active = _activeSession();
     if (active != null) {
       active.messages
         ..clear()
         ..addAll(messages);
     }
-    _saveSessionsLocal();
-    _saveSessionsToCloud();
+    _saveSessionsLocal(guest: useGuest);
+    if (!useGuest) _saveSessionsToCloud();
   }
 
   /// Local copy (this device), tagged with the account it belongs to.
-  void _saveSessionsLocal() {
+  /// Guest chats go under their own key and get no account tag.
+  void _saveSessionsLocal({bool? guest}) {
+    final useGuest = guest ?? isGuestMode.value;
     _storage.write(
-      _sessionsKey,
+      useGuest ? _guestSessionsKey : _sessionsKey,
       sessions.map((s) => s.toMap()).toList(),
     );
-    final uid = _uid;
-    if (uid != null) _storage.write(_sessionsUidKey, uid);
+    if (!useGuest) {
+      final uid = _uid;
+      if (uid != null) _storage.write(_sessionsUidKey, uid);
+    }
   }
 
   /// Cloud copy (the account): every chat as one Firestore document.
   /// Attachments are stripped — Firestore caps a document at 1 MB.
   /// Fire-and-forget: if it fails, the local copy still has the chats.
+  /// Guests never reach here — they have no account to sync to.
   Future<void> _saveSessionsToCloud() async {
+    if (isGuestMode.value) return;
     final uid = _uid;
     if (uid == null) return;
+    final fs = _firestore;
+    if (fs == null) return;
     try {
-      final col =
-          _firestore.collection('users').doc(uid).collection('chats');
-      final batch = _firestore.batch();
+      final col = fs.collection('users').doc(uid).collection('chats');
+      final batch = fs.batch();
       for (final s in sessions) {
         batch.set(col.doc(s.id), s.toCloudMap());
       }
@@ -297,11 +334,15 @@ class ChatController extends GetxController {
   /// Loads this account's chats from Firestore and shows them.
   /// If the account has no chats yet, the chats on this device are
   /// uploaded instead, so nothing made before logging in is lost.
+  /// Guests never sync: their chats live only on this device.
   Future<void> _refreshFromCloud() async {
+    if (isGuestMode.value) return;
     final uid = _uid;
     if (uid == null) return;
+    final fs = _firestore;
+    if (fs == null) return;
     try {
-      final snap = await _firestore
+      final snap = await fs
           .collection('users')
           .doc(uid)
           .collection('chats')
@@ -329,17 +370,47 @@ class ChatController extends GetxController {
   }
 
   /// Removes one chat from the account's Firestore as well.
+  /// Guests have no cloud copy, so there is nothing to remove there.
   Future<void> _deleteSessionFromCloud(String id) async {
+    if (isGuestMode.value) return;
     final uid = _uid;
     if (uid == null) return;
+    final fs = _firestore;
+    if (fs == null) return;
     try {
-      await _firestore
-          .collection('users')
-          .doc(uid)
-          .collection('chats')
-          .doc(id)
-          .delete();
+      await fs.collection('users').doc(uid).collection('chats').doc(id).delete();
     } catch (_) {}
+  }
+
+  /// Enters guest mode: the account chats are saved to their key,
+  /// then the guest chats are loaded from their own local key
+  /// (or a fresh chat). Guest chats never touch Firestore.
+  void enterGuestMode() {
+    _saveSessions(guest: false);
+    isGuestMode.value = true;
+    _reloadModeSessions();
+  }
+
+  /// Leaves guest mode: the guest chats are saved to their key,
+  /// then the account chats are loaded back from their local key.
+  /// Logging in afterwards refreshes them from Firestore as usual.
+  void exitGuestMode() {
+    _saveSessions(guest: true);
+    isGuestMode.value = false;
+    _reloadModeSessions();
+  }
+
+  /// Reloads the sessions for the current mode ([isGuestMode]):
+  /// the store's saved chats, or a fresh chat when there are none.
+  void _reloadModeSessions() {
+    sessions.clear();
+    _localLoadCorrupt = false;
+    final loaded = _loadSessions();
+    if (!loaded) sessions.add(_freshSession());
+    final active = sessions.first;
+    activeSessionId.value = active.id;
+    messages.assignAll(active.messages);
+    if (!_localLoadCorrupt) _saveSessions();
   }
 
   /// Starts a fresh chat and makes it active.

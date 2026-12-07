@@ -95,6 +95,39 @@ void main() {
     expect(replyX, lessThan(timeX));
   });
 
+  testWidgets('action row is right-aligned under the user bubble', (
+    tester,
+  ) async {
+    // The time is the last item in the row: its right edge must sit
+    // on the bubble's right edge.
+    final bubble = find.byWidgetPredicate(
+      (w) => w is Container && w.decoration is BoxDecoration,
+    );
+
+    await tester.pumpWidget(wrap(userBubble(onReply: () {}, onDelete: () {})));
+    await tester.pumpAndSettle();
+    await showActions(tester);
+    expect(tester.getRect(find.text('20:37')).right,
+        closeTo(tester.getRect(bubble).right, 1.0));
+  });
+
+  testWidgets('action row is right-aligned under the AI bubble', (
+    tester,
+  ) async {
+    // Same check for the reply: the row sits at the right end under
+    // the AI bubble too, even though the bubble itself is on the left.
+    final bubble = find.byWidgetPredicate(
+      (w) => w is Container && w.decoration is BoxDecoration,
+    );
+
+    await tester.pumpWidget(wrap(aiBubble(onReply: () {}, onDelete: () {})));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hello there'));
+    await tester.pump();
+    expect(tester.getRect(find.text('20:37')).right,
+        closeTo(tester.getRect(bubble).right, 1.0));
+  });
+
   testWidgets('no 3-dots menu anywhere, even with actions shown', (
     tester,
   ) async {

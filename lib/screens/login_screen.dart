@@ -136,9 +136,13 @@ class _LoginForm extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              "Don't have an account? ",
-              style: TextStyle(color: colors.muted),
+            Flexible(
+              child: Text(
+                "Don't have an account? ",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: colors.muted),
+              ),
             ),
             TextButton(
               onPressed: () {
@@ -154,6 +158,28 @@ class _LoginForm extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 24),
+        OutlinedButton(
+          onPressed: () => auth.continueAsGuest(),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: colors.accent,
+            side: BorderSide(color: colors.accent),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: const Text(
+            'Continue as Guest',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Chats stay on this device only',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: colors.muted, fontSize: 12),
         ),
       ],
     );

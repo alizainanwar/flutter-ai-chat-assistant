@@ -222,11 +222,19 @@ class ChatSidebar extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Obx(() {
                 final auth = Get.find<AuthController>();
+                final isGuest = auth.isGuest.value;
                 final email = auth.user.value?.email ?? '';
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (email.isNotEmpty)
+                    if (isGuest)
+                      Text(
+                        'Guest',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: colors.muted, fontSize: 12),
+                      )
+                    else if (email.isNotEmpty)
                       Text(
                         email,
                         maxLines: 1,
@@ -234,9 +242,13 @@ class ChatSidebar extends StatelessWidget {
                         style: TextStyle(color: colors.muted, fontSize: 12),
                       ),
                     TextButton.icon(
-                      onPressed: () => auth.signOut(),
-                      icon: const Icon(Icons.logout, size: 18),
-                      label: const Text('Log out'),
+                      onPressed: () =>
+                          isGuest ? auth.exitGuest() : auth.signOut(),
+                      icon: Icon(
+                        isGuest ? Icons.login : Icons.logout,
+                        size: 18,
+                      ),
+                      label: Text(isGuest ? 'Log in' : 'Log out'),
                       style: TextButton.styleFrom(
                         foregroundColor: colors.muted,
                         padding: EdgeInsets.zero,
