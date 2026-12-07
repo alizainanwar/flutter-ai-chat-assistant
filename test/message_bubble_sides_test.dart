@@ -4,7 +4,7 @@ import 'package:flutter_ai_chat_assistant/widgets/message_bubble.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
-/// Bubbles hug their content up to a cap (580px max, or 80% of the
+/// Bubbles hug their content up to a cap (480px max, or 80% of the
 /// chat column when narrower): a short message gets a small bubble
 /// that ends where the text ends, a long one wraps at the cap. The
 /// user bubble sits on the RIGHT and the AI bubble on the LEFT, with
@@ -55,7 +55,7 @@ void main() {
     expect(box, findsOneWidget);
     final width = tester.getSize(box).width;
 
-    // Hugs the short text — far below the 580 cap.
+    // Hugs the short text — far below the 480 cap.
     expect(width, lessThan(200));
     // Right edge at the column's right edge (minus the 12px padding
     // and the 4px trailing spacer after a user bubble).
@@ -115,7 +115,7 @@ void main() {
     expect(userWidth, lessThan(aiWidth));
   });
 
-  testWidgets('long message caps at 580px at desktop width', (tester) async {
+  testWidgets('long message caps at 480px at desktop width', (tester) async {
     await pumpBubble(
       tester,
       MessageBubble(
@@ -128,7 +128,7 @@ void main() {
 
     final box = bubbleBox(aiColor);
     expect(box, findsOneWidget);
-    expect(tester.getSize(box).width, moreOrLessEquals(580));
+    expect(tester.getSize(box).width, moreOrLessEquals(480));
     // Still left-aligned at the cap.
     expect(tester.getTopLeft(box).dx, moreOrLessEquals(12 + 36 + 10));
   });
@@ -141,16 +141,16 @@ void main() {
         onReply: () {},
         onDelete: () {},
       ),
-      size: const Size(600, 900),
+      size: const Size(500, 900),
     );
 
     final box = bubbleBox(userColor);
     expect(box, findsOneWidget);
-    // 80% of the 600px column = 480, below the 580 cap.
-    expect(tester.getSize(box).width, moreOrLessEquals(480));
+    // 80% of the 500px column = 400, below the 480 cap.
+    expect(tester.getSize(box).width, moreOrLessEquals(400));
     // Still right-aligned: right edge at the column's right edge
     // (minus the 12px padding and the 4px trailing spacer).
-    expect(tester.getTopRight(box).dx, moreOrLessEquals(600 - 12 - 4));
+    expect(tester.getTopRight(box).dx, moreOrLessEquals(500 - 12 - 4));
   });
 
   testWidgets('phone width behaves like desktop: hug, right/left sides',
