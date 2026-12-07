@@ -4,7 +4,7 @@ import 'package:flutter_ai_chat_assistant/widgets/message_bubble.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
-/// Tap-to-show message actions: the row (delete, copy, reply, time)
+/// Tap-to-show message actions: the row (copy, delete, reply, time)
 /// is hidden until the message is tapped, the 3-dots menu is gone,
 /// and delete asks for confirmation first.
 void main() {
@@ -73,6 +73,26 @@ void main() {
     expect(find.byIcon(Icons.delete_outline_rounded), findsNothing);
     expect(find.byIcon(Icons.copy_rounded), findsNothing);
     expect(find.text('20:37'), findsNothing);
+  });
+
+  testWidgets('action row order is copy, delete, reply, then time', (
+    tester,
+  ) async {
+    await tester.pumpWidget(wrap(userBubble(onReply: () {}, onDelete: () {})));
+    await tester.pumpAndSettle();
+
+    await showActions(tester);
+
+    final copyX = tester.getCenter(find.byIcon(Icons.copy_rounded)).dx;
+    final deleteX = tester
+        .getCenter(find.byIcon(Icons.delete_outline_rounded))
+        .dx;
+    final replyX = tester.getCenter(find.byIcon(Icons.reply_rounded)).dx;
+    final timeX = tester.getCenter(find.text('20:37')).dx;
+
+    expect(copyX, lessThan(deleteX));
+    expect(deleteX, lessThan(replyX));
+    expect(replyX, lessThan(timeX));
   });
 
   testWidgets('no 3-dots menu anywhere, even with actions shown', (

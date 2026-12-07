@@ -12,7 +12,7 @@ import '../theme/app_theme.dart';
 /// One chat bubble — the user's own design, theme-aware.
 /// User messages on the right (solid blue), assistant messages on the left
 /// (dark card in dark theme, light card in light theme).
-/// Text is selectable. The action row (delete, copy, reply, time) is
+/// Text is selectable. The action row (copy, delete, reply, time) is
 /// hidden until the message is tapped, then it appears below the bubble.
 /// Reply quotes that message above the input, and the reply carries
 /// the quote with it.
@@ -407,14 +407,23 @@ class _MessageBubbleState extends State<MessageBubble> {
                           ),
                         ),
                         // Actions below the bubble, shown only after the
-                        // message is tapped: delete, copy, reply — and
+                        // message is tapped: copy, delete, reply — and
                         // the time close to them.
                         if (_showActions) ...[
                           const SizedBox(height: 4),
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (onDelete != null)
+                              GestureDetector(
+                                onTap: () => _copyMessage(colors),
+                                child: Icon(
+                                  Icons.copy_rounded,
+                                  size: 16,
+                                  color: colors.muted,
+                                ),
+                              ),
+                              if (onDelete != null) ...[
+                                const SizedBox(width: 10),
                                 Tooltip(
                                   message: 'Delete',
                                   child: GestureDetector(
@@ -427,15 +436,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                                     ),
                                   ),
                                 ),
-                              if (onDelete != null) const SizedBox(width: 10),
-                              GestureDetector(
-                                onTap: () => _copyMessage(colors),
-                                child: Icon(
-                                  Icons.copy_rounded,
-                                  size: 16,
-                                  color: colors.muted,
-                                ),
-                              ),
+                              ],
                               if (onReply != null) ...[
                                 const SizedBox(width: 10),
                                 GestureDetector(

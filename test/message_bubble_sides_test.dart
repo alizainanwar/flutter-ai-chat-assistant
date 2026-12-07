@@ -125,4 +125,48 @@ void main() {
     // (minus the 12px padding and the 4px trailing spacer).
     expect(tester.getTopRight(box).dx, moreOrLessEquals(600 - 12 - 4));
   });
+
+  testWidgets('phone width behaves like desktop: same sides, same width', (
+    tester,
+  ) async {
+    // User bubble at phone width (360px).
+    await pumpBubble(
+      tester,
+      MessageBubble(
+        ChatMessage(text: 'Hello', isUser: true),
+        onReply: () {},
+        onDelete: () {},
+      ),
+      size: const Size(360, 900),
+    );
+    final userBox = bubbleBox(const Color(0xFF2563EB));
+    expect(userBox, findsOneWidget);
+    final userWidth = tester.getSize(userBox).width;
+    // 80% of the 360px column = 288, below the 580 cap.
+    expect(userWidth, moreOrLessEquals(288));
+    // Right-aligned: right edge at the column's right edge (minus
+    // the 12px padding and the 4px trailing spacer).
+    expect(tester.getTopRight(userBox).dx, moreOrLessEquals(360 - 12 - 4));
+
+    // AI bubble at phone width (360px).
+    await pumpBubble(
+      tester,
+      MessageBubble(
+        ChatMessage(text: 'Hello there', isUser: false),
+        onReply: () {},
+        onDelete: () {},
+      ),
+      size: const Size(360, 900),
+    );
+    final aiBox = bubbleBox(const Color(0xFFF8FAFC));
+    expect(aiBox, findsOneWidget);
+    final aiWidth = tester.getSize(aiBox).width;
+    expect(aiWidth, moreOrLessEquals(288));
+    // Left-aligned: left edge just after the 12px padding + 36px
+    // avatar + 10px gap.
+    expect(tester.getTopLeft(aiBox).dx, moreOrLessEquals(12 + 36 + 10));
+
+    // Same width on the phone, like on desktop.
+    expect(userWidth, aiWidth);
+  });
 }
