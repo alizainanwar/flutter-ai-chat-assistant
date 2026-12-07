@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -156,300 +157,318 @@ class _MessageBubbleState extends State<MessageBubble> {
     final onReply = widget.onReply;
     final onDelete = widget.onDelete;
     final isUser = message.isUser;
-    final maxWidth = MediaQuery.of(context).size.width > 700
-        ? 580.0
-        : MediaQuery.of(context).size.width * 0.82;
 
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, child) {
-        return Opacity(
-          opacity: value,
-          child: Transform.translate(
-            offset: Offset(0, 12 * (1 - value)),
-            child: child,
-          ),
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: isUser
-              ? MainAxisAlignment.end
-              : MainAxisAlignment.start,
-          children: [
-            if (!isUser) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(13),
-                child: Image.asset(
-                  'assets/images/qyvero_mark.png',
-                  width: 36,
-                  height: 36,
-                  fit: BoxFit.cover,
-                ),
+    // Measure the chat column itself, not the screen: on desktop the
+    // docked sidebar (~250px) makes the column narrower than the
+    // screen, so a screen-width bubble filled the whole column and
+    // the user message looked just like the reply. Every bubble
+    // keeps the same width (580px max, or 80% of the column when
+    // the column is narrower), user on the right, AI on the left,
+    // with clear empty space on the opposite side.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = math.min(580.0, constraints.maxWidth * 0.8);
+        return TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) {
+            return Opacity(
+              opacity: value,
+              child: Transform.translate(
+                offset: Offset(0, 12 * (1 - value)),
+                child: child,
               ),
-              const SizedBox(width: 10),
-            ],
-            Flexible(
-              child: ConstrainedBox(
-                // Fixed width for every bubble (user and AI alike):
-                // a short message used to make a narrow bubble and a
-                // long one a wide bubble, so two messages looked
-                // different lengths. Now all are the same width and
-                // longer text wraps to the next line inside it.
-                constraints: BoxConstraints.tightFor(width: maxWidth),
-                child: Column(
-                  // stretch: the bubble must fill the whole fixed
-                  // width. With start it shrank to its text, so a
-                  // user bubble sat at the left of its (right-aligned)
-                  // column and both chats looked left-aligned.
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Listener(
-                      onPointerDown: (event) =>
-                          _tapDownPosition = event.position,
-                      onPointerUp: (event) {
-                        final down = _tapDownPosition;
-                        _tapDownPosition = null;
-                        if (down != null &&
-                            (event.position - down).distance < 12) {
-                          setState(() => _showActions = !_showActions);
-                        }
-                      },
-                      onPointerCancel: (_) => _tapDownPosition = null,
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                        decoration: BoxDecoration(
-                          color: isUser ? colors.userBubble : colors.aiBubble,
-                          borderRadius: BorderRadius.only(
-                            topLeft: const Radius.circular(19),
-                            topRight: const Radius.circular(19),
-                            bottomLeft: Radius.circular(isUser ? 19 : 5),
-                            bottomRight: Radius.circular(isUser ? 5 : 19),
-                          ),
-                          border: isUser
-                              ? null
-                              : Border.all(color: colors.cardBorder, width: 1),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.12),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (message.isReply)
-                              Container(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                padding: const EdgeInsets.fromLTRB(
-                                  10,
-                                  7,
-                                  10,
-                                  7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isUser
-                                      ? Colors.white.withValues(alpha: 0.14)
-                                      : colors.chip,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border(
-                                    left: BorderSide(
-                                      color: colors.accent,
-                                      width: 3,
-                                    ),
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      message.replyToIsUser ? 'You' : 'AI',
-                                      style: TextStyle(
-                                        color: isUser
-                                            ? Colors.white
-                                            : colors.accentSoft,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      message.replyToText!,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: isUser
-                                            ? Colors.white.withValues(
-                                                alpha: 0.85,
-                                              )
-                                            : colors.muted,
-                                        fontSize: 12,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            if (message.hasPdf)
-                              Container(
-                                margin: const EdgeInsets.only(bottom: 12),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isUser
-                                      ? Colors.white.withValues(alpha: 0.14)
-                                      : colors.chip,
-                                  borderRadius: BorderRadius.circular(13),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.picture_as_pdf_rounded,
-                                      color: Colors.redAccent,
-                                      size: 22,
-                                    ),
-                                    const SizedBox(width: 9),
-                                    Flexible(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            message.pdfName ?? 'PDF',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: isUser
-                                                  ? Colors.white
-                                                  : colors.text,
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            'PDF',
-                                            style: TextStyle(
-                                              color: isUser
-                                                  ? Colors.white.withValues(
-                                                      alpha: 0.7,
-                                                    )
-                                                  : colors.muted,
-                                              fontSize: 11,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            if (message.hasImage)
-                              GestureDetector(
-                                onTap: () => _showImage(context, colors),
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(13),
-                                    child: Image.memory(
-                                      message.imageBytes!,
-                                      width: 260,
-                                      height: 190,
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            if (message.text.isNotEmpty)
-                              isUser
-                                  ? SelectableText(
-                                      message.text,
-                                      style: TextStyle(
-                                        color: colors.userText,
-                                        fontSize: 15,
-                                        height: 1.6,
-                                        fontWeight: FontWeight.w400,
-                                      ),
-                                    )
-                                  : MarkdownBody(
-                                      data: message.text,
-                                      selectable: true,
-                                      styleSheet: _mdStyle(context, colors),
-                                    ),
-                          ],
-                        ),
-                      ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: isUser
+                  ? MainAxisAlignment.end
+                  : MainAxisAlignment.start,
+              children: [
+                if (!isUser) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(13),
+                    child: Image.asset(
+                      'assets/images/qyvero_mark.png',
+                      width: 36,
+                      height: 36,
+                      fit: BoxFit.cover,
                     ),
-                    // Actions below the bubble, shown only after the
-                    // message is tapped: delete, copy, reply — and
-                    // the time close to them.
-                    if (_showActions) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (onDelete != null)
-                            Tooltip(
-                              message: 'Delete',
-                              child: GestureDetector(
-                                onTap: () => _confirmDelete(context, colors),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Flexible(
+                  child: ConstrainedBox(
+                    // Fixed width for every bubble (user and AI alike):
+                    // a short message used to make a narrow bubble and a
+                    // long one a wide bubble, so two messages looked
+                    // different lengths. Now all are the same width and
+                    // longer text wraps to the next line inside it.
+                    constraints: BoxConstraints.tightFor(width: maxWidth),
+                    child: Column(
+                      // stretch: the bubble must fill the whole fixed
+                      // width. With start it shrank to its text, so a
+                      // user bubble sat at the left of its (right-aligned)
+                      // column and both chats looked left-aligned.
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Listener(
+                          onPointerDown: (event) =>
+                              _tapDownPosition = event.position,
+                          onPointerUp: (event) {
+                            final down = _tapDownPosition;
+                            _tapDownPosition = null;
+                            if (down != null &&
+                                (event.position - down).distance < 12) {
+                              setState(() => _showActions = !_showActions);
+                            }
+                          },
+                          onPointerCancel: (_) => _tapDownPosition = null,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                            decoration: BoxDecoration(
+                              color: isUser
+                                  ? colors.userBubble
+                                  : colors.aiBubble,
+                              borderRadius: BorderRadius.only(
+                                topLeft: const Radius.circular(19),
+                                topRight: const Radius.circular(19),
+                                bottomLeft: Radius.circular(isUser ? 19 : 5),
+                                bottomRight: Radius.circular(isUser ? 5 : 19),
+                              ),
+                              border: isUser
+                                  ? null
+                                  : Border.all(
+                                      color: colors.cardBorder,
+                                      width: 1,
+                                    ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.12),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (message.isReply)
+                                  Container(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    padding: const EdgeInsets.fromLTRB(
+                                      10,
+                                      7,
+                                      10,
+                                      7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isUser
+                                          ? Colors.white.withValues(alpha: 0.14)
+                                          : colors.chip,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border(
+                                        left: BorderSide(
+                                          color: colors.accent,
+                                          width: 3,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          message.replyToIsUser ? 'You' : 'AI',
+                                          style: TextStyle(
+                                            color: isUser
+                                                ? Colors.white
+                                                : colors.accentSoft,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          message.replyToText!,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: isUser
+                                                ? Colors.white.withValues(
+                                                    alpha: 0.85,
+                                                  )
+                                                : colors.muted,
+                                            fontSize: 12,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                if (message.hasPdf)
+                                  Container(
+                                    margin: const EdgeInsets.only(bottom: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isUser
+                                          ? Colors.white.withValues(alpha: 0.14)
+                                          : colors.chip,
+                                      borderRadius: BorderRadius.circular(13),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.picture_as_pdf_rounded,
+                                          color: Colors.redAccent,
+                                          size: 22,
+                                        ),
+                                        const SizedBox(width: 9),
+                                        Flexible(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                message.pdfName ?? 'PDF',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  color: isUser
+                                                      ? Colors.white
+                                                      : colors.text,
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                'PDF',
+                                                style: TextStyle(
+                                                  color: isUser
+                                                      ? Colors.white.withValues(
+                                                          alpha: 0.7,
+                                                        )
+                                                      : colors.muted,
+                                                  fontSize: 11,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                if (message.hasImage)
+                                  GestureDetector(
+                                    onTap: () => _showImage(context, colors),
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: 12,
+                                      ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(13),
+                                        child: Image.memory(
+                                          message.imageBytes!,
+                                          width: 260,
+                                          height: 190,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                if (message.text.isNotEmpty)
+                                  isUser
+                                      ? SelectableText(
+                                          message.text,
+                                          style: TextStyle(
+                                            color: colors.userText,
+                                            fontSize: 15,
+                                            height: 1.6,
+                                            fontWeight: FontWeight.w400,
+                                          ),
+                                        )
+                                      : MarkdownBody(
+                                          data: message.text,
+                                          selectable: true,
+                                          styleSheet: _mdStyle(context, colors),
+                                        ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        // Actions below the bubble, shown only after the
+                        // message is tapped: delete, copy, reply — and
+                        // the time close to them.
+                        if (_showActions) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (onDelete != null)
+                                Tooltip(
+                                  message: 'Delete',
+                                  child: GestureDetector(
+                                    onTap: () =>
+                                        _confirmDelete(context, colors),
+                                    child: Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 16,
+                                      color: colors.muted,
+                                    ),
+                                  ),
+                                ),
+                              if (onDelete != null) const SizedBox(width: 10),
+                              GestureDetector(
+                                onTap: () => _copyMessage(colors),
                                 child: Icon(
-                                  Icons.delete_outline_rounded,
+                                  Icons.copy_rounded,
                                   size: 16,
                                   color: colors.muted,
                                 ),
                               ),
-                            ),
-                          if (onDelete != null) const SizedBox(width: 10),
-                          GestureDetector(
-                            onTap: () => _copyMessage(colors),
-                            child: Icon(
-                              Icons.copy_rounded,
-                              size: 16,
-                              color: colors.muted,
-                            ),
-                          ),
-                          if (onReply != null) ...[
-                            const SizedBox(width: 10),
-                            GestureDetector(
-                              onTap: onReply,
-                              child: Icon(
-                                Icons.reply_rounded,
-                                size: 16,
-                                color: colors.muted,
+                              if (onReply != null) ...[
+                                const SizedBox(width: 10),
+                                GestureDetector(
+                                  onTap: onReply,
+                                  child: Icon(
+                                    Icons.reply_rounded,
+                                    size: 16,
+                                    color: colors.muted,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: 8),
+                              Text(
+                                _time(message.time),
+                                style: TextStyle(
+                                  color: colors.muted,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
-                            ),
-                          ],
-                          const SizedBox(width: 8),
-                          Text(
-                            _time(message.time),
-                            style: TextStyle(
-                              color: colors.muted,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            ],
                           ),
                         ],
-                      ),
-                    ],
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+                if (isUser) const SizedBox(width: 4),
+              ],
             ),
-            if (isUser) const SizedBox(width: 4),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
