@@ -4,13 +4,15 @@ import 'package:flutter_ai_chat_assistant/widgets/message_bubble.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
-/// Bubbles hug their content up to a cap (480px max, or 80% of the
+/// Bubbles hug their content up to a cap (480px max, or 85% of the
 /// chat column when narrower): a short message gets a small bubble
 /// that ends where the text ends, a long one wraps at the cap. The
 /// user bubble sits on the RIGHT and the AI bubble on the LEFT, with
 /// empty space on the opposite side so the sender is clear at a
-/// glance. (The old "every bubble the same width" rule was dropped
-/// 7 Dec 2026 — a short message in a full-width box looked bad.)
+/// glance. No avatar picture sits next to AI replies — just the
+/// bubble, like the Muse chat. (The old "every bubble the same width"
+/// rule was dropped 7 Dec 2026 — a short message in a full-width box
+/// looked bad.)
 void main() {
   Finder bubbleBox(Color color) => find.byWidgetPredicate(
     (w) =>
@@ -82,10 +84,27 @@ void main() {
 
     // The Markdown reply hugs its short text too — far below the cap.
     expect(width, lessThan(300));
-    // Left edge just after the 12px padding + 36px avatar + 10px gap.
-    expect(tester.getTopLeft(box).dx, moreOrLessEquals(12 + 36 + 10));
+    // Left edge just after the 12px padding — no avatar sits next to
+    // the AI bubble any more.
+    expect(tester.getTopLeft(box).dx, moreOrLessEquals(12));
     // Clear empty space on the right.
     expect(tester.getTopRight(box).dx, lessThan(800));
+  });
+
+  testWidgets('no avatar picture next to an AI reply', (tester) async {
+    await pumpBubble(
+      tester,
+      MessageBubble(
+        ChatMessage(text: 'Hello there', isUser: false),
+        onReply: () {},
+        onDelete: () {},
+      ),
+      size: const Size(1200, 900),
+    );
+
+    // The QYVERO logo stays in the app bar/sidebar, but no image
+    // renders beside the message bubble itself.
+    expect(find.byType(Image), findsNothing);
   });
 
   testWidgets('short user bubble is narrower than a long AI bubble',
@@ -129,11 +148,11 @@ void main() {
     final box = bubbleBox(aiColor);
     expect(box, findsOneWidget);
     expect(tester.getSize(box).width, moreOrLessEquals(480));
-    // Still left-aligned at the cap.
-    expect(tester.getTopLeft(box).dx, moreOrLessEquals(12 + 36 + 10));
+    // Still left-aligned at the cap — no avatar offset any more.
+    expect(tester.getTopLeft(box).dx, moreOrLessEquals(12));
   });
 
-  testWidgets('long message caps at 80% of a narrow column', (tester) async {
+  testWidgets('long message caps at 85% of a narrow column', (tester) async {
     await pumpBubble(
       tester,
       MessageBubble(
@@ -146,8 +165,8 @@ void main() {
 
     final box = bubbleBox(userColor);
     expect(box, findsOneWidget);
-    // 80% of the 500px column = 400, below the 480 cap.
-    expect(tester.getSize(box).width, moreOrLessEquals(400));
+    // 85% of the 500px column = 425, below the 480 cap.
+    expect(tester.getSize(box).width, moreOrLessEquals(425));
     // Still right-aligned: right edge at the column's right edge
     // (minus the 12px padding and the 4px trailing spacer).
     expect(tester.getTopRight(box).dx, moreOrLessEquals(500 - 12 - 4));
@@ -168,7 +187,7 @@ void main() {
     final userBox = bubbleBox(userColor);
     expect(userBox, findsOneWidget);
     final userWidth = tester.getSize(userBox).width;
-    // Small bubble, far below the 288 cap (80% of 360).
+    // Small bubble, far below the 306 cap (85% of 360).
     expect(userWidth, lessThan(200));
     // Right-aligned: right edge at the column's right edge (minus
     // the 12px padding and the 4px trailing spacer).
@@ -186,11 +205,11 @@ void main() {
     );
     final aiBox = bubbleBox(aiColor);
     expect(aiBox, findsOneWidget);
-    // Caps at 80% of the 360px column = 288.
-    expect(tester.getSize(aiBox).width, moreOrLessEquals(288));
-    // Left-aligned: left edge just after the 12px padding + 36px
-    // avatar + 10px gap.
-    expect(tester.getTopLeft(aiBox).dx, moreOrLessEquals(12 + 36 + 10));
+    // Caps at 85% of the 360px column = 306.
+    expect(tester.getSize(aiBox).width, moreOrLessEquals(306));
+    // Left-aligned: left edge just after the 12px padding — no
+    // avatar any more.
+    expect(tester.getTopLeft(aiBox).dx, moreOrLessEquals(12));
 
     // The short user bubble is narrower than the capped AI bubble.
     expect(userWidth, lessThan(tester.getSize(aiBox).width));

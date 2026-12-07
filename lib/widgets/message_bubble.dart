@@ -12,8 +12,10 @@ import '../theme/app_theme.dart';
 /// One chat bubble — the user's own design, theme-aware.
 /// User messages on the right (solid blue), assistant messages on the left
 /// (dark card in dark theme, light card in light theme).
-/// Bubbles hug their content up to a cap (480px max, or 80% of the chat
-/// column when narrower) — a short message gets a small bubble.
+/// Bubbles hug their content up to a cap (480px max, or 85% of the chat
+/// column when narrower) — a short message gets a small bubble. No
+/// avatar sits next to AI replies, like the Muse chat: just the bubble,
+/// left-aligned. All corners are softly rounded (20px).
 /// Text is selectable. The action row (copy, delete, reply, time) is
 /// hidden until the message is tapped, then it appears below the bubble,
 /// right-aligned under it, for user and AI messages alike.
@@ -165,14 +167,14 @@ class _MessageBubbleState extends State<MessageBubble> {
     // docked sidebar (~250px) makes the column narrower than the
     // screen, so a screen-width bubble filled the whole column and
     // the user message looked just like the reply. Bubbles hug their
-    // content up to a cap (480px max, or 80% of the column when the
+    // content up to a cap (480px max, or 85% of the column when the
     // column is narrower): a short message gets a small bubble that
     // ends where the text ends, a long one wraps at the cap. User on
     // the right, AI on the left, with clear empty space on the
     // opposite side.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final maxWidth = math.min(480.0, constraints.maxWidth * 0.8);
+        final maxWidth = math.min(480.0, constraints.maxWidth * 0.85);
         return TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
           duration: const Duration(milliseconds: 350),
@@ -194,18 +196,6 @@ class _MessageBubbleState extends State<MessageBubble> {
                   ? MainAxisAlignment.end
                   : MainAxisAlignment.start,
               children: [
-                if (!isUser) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(13),
-                    child: Image.asset(
-                      'assets/images/qyvero_mark.png',
-                      width: 36,
-                      height: 36,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                ],
                 Flexible(
                   child: ConstrainedBox(
                     // Max width only — the bubble hugs its content:
@@ -251,12 +241,10 @@ class _MessageBubbleState extends State<MessageBubble> {
                               color: isUser
                                   ? colors.userBubble
                                   : colors.aiBubble,
-                              borderRadius: BorderRadius.only(
-                                topLeft: const Radius.circular(19),
-                                topRight: const Radius.circular(19),
-                                bottomLeft: Radius.circular(isUser ? 19 : 5),
-                                bottomRight: Radius.circular(isUser ? 5 : 19),
-                              ),
+                              // Soft, generously rounded corners on all
+                              // sides, like the Muse chat — no sharp
+                              // tail corner.
+                              borderRadius: BorderRadius.circular(20),
                               border: isUser
                                   ? null
                                   : Border.all(
