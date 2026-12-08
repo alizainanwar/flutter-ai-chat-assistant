@@ -617,7 +617,10 @@ class ChatController extends GetxController {
   /// Asks the selected AI for a reply — Groq when the sidebar model
   /// is a Groq model, Gemini otherwise. If the selected provider hits
   /// its limit (429) or is overloaded (503), the same request is
-  /// retried once with the other provider (see [askWithFallback]).
+  /// retried with the next provider in the chain, at most twice:
+  /// a limited Groq model retries with the other Groq model, then
+  /// the default Gemini lite model; a limited Gemini model retries
+  /// with Groq 120B, then Groq 20B (see [askWithFallback]).
   /// The note below never names a provider — the app must not mention
   /// Gemini (or any provider) in the user-visible UI.
   /// Image/PDF context goes through the same send function, so the
@@ -636,12 +639,12 @@ class ChatController extends GetxController {
     try {
       // The model comes from the sidebar picker (ModelController).
       // Fall back to Gemini when it is not registered.
-      final isGroq = Get.isRegistered<ModelController>() &&
-          ModelController.isGroqModel(
-            Get.find<ModelController>().selectedModel.value,
-          );
-      final reply = await askWithFallback(
-        primary: () => isGroq
+      final selectedId = Get.isRegistered<ModelController>()
+          ? Get.find<ModelController>().selectedModel.value
+          : ModelController.defaultModel;
+      final isGroq = ModelController.isGroqModel(selectedId);
+      final reply = await askWithFallback([
+        () => isGroq
             ? _groq.sendMessage(
                 text,
                 history,
@@ -656,9 +659,28 @@ class ChatController extends GetxController {
                 imageMime: imageMime,
                 pdfBytes: pdf,
               ),
-        // Groq selected: retry with the default Gemini lite model.
-        // Gemini selected: retry with the default Groq model.
-        fallback: () => isGroq
+        // Second try: the other Groq model when Groq was selected,
+        // the Groq 120B model when Gemini was selected.
+        () => isGroq
+            ? _groq.sendMessage(
+                text,
+                history,
+                imageBytes: image,
+                imageMime: imageMime,
+                pdfBytes: pdf,
+                modelId: ModelController.otherGroqModel(selectedId),
+              )
+            : _groq.sendMessage(
+                text,
+                history,
+                imageBytes: image,
+                imageMime: imageMime,
+                pdfBytes: pdf,
+                modelId: ModelController.groqModel,
+              ),
+        // Last try: the default Gemini lite model when Groq was
+        // selected, the Groq 20B model when Gemini was selected.
+        () => isGroq
             ? _gemini.sendMessage(
                 text,
                 history,
@@ -673,9 +695,9 @@ class ChatController extends GetxController {
                 imageBytes: image,
                 imageMime: imageMime,
                 pdfBytes: pdf,
-                modelId: ModelController.groqModel,
+                modelId: ModelController.groqModelFast,
               ),
-      );
+      ]);
       final replyText = reply.usedFallback
           ? '$fallbackNote\n\n${reply.text}'
           : reply.text;

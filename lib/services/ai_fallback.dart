@@ -2,8 +2,8 @@ import 'groq_service.dart';
 
 /// Automatic provider fallback: when the selected AI provider fails
 /// with a rate limit (429) or overload (503), the same request is
-/// retried once with the other provider instead of failing the chat.
-/// Any other error is not retried.
+/// retried with the next provider in the chain instead of failing
+/// the chat. Any other error is not retried.
 ///
 /// The fallback never names a provider anywhere the user can see —
 /// [ChatController] shows a generic note when it kicks in, and the
@@ -31,18 +31,24 @@ bool isRateLimitOrOverload(Object error) {
       text.contains('service unavailable');
 }
 
-/// Tries [primary]; if it fails with a rate limit or overload,
-/// tries [fallback] once and returns its reply. Any other error is
-/// rethrown, and a failing fallback rethrows too — the caller then
-/// shows its normal error message.
-Future<AiReply> askWithFallback({
-  required Future<String> Function() primary,
-  required Future<String> Function() fallback,
-}) async {
-  try {
-    return (text: await primary(), usedFallback: false);
-  } catch (e) {
-    if (!isRateLimitOrOverload(e)) rethrow;
-    return (text: await fallback(), usedFallback: true);
+/// Tries each attempt in order — the first is the selected provider,
+/// the rest are its fallbacks. When an attempt fails with a rate
+/// limit (429) or overload (503), the next attempt runs. Any other
+/// error is rethrown immediately, and if every attempt fails with a
+/// limit/overload the last error is rethrown — the caller then shows
+/// its normal error message.
+Future<AiReply> askWithFallback(
+  List<Future<String> Function()> attempts,
+) async {
+  assert(attempts.isNotEmpty);
+  Object? lastError;
+  for (var i = 0; i < attempts.length; i++) {
+    try {
+      return (text: await attempts[i](), usedFallback: i > 0);
+    } catch (e) {
+      if (!isRateLimitOrOverload(e)) rethrow;
+      lastError = e;
+    }
   }
+  throw lastError!;
 }

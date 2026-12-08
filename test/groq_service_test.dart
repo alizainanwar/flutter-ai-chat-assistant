@@ -58,6 +58,19 @@ void main() {
   );
 
   test(
+    'Groq fast model answers a short prompt (live API call)',
+    () async {
+      final reply = await GroqService().sendMessage(
+        'Reply with just the word OK and nothing else.',
+        [],
+        modelId: ModelController.groqModelFast,
+      );
+      expect(reply.trim(), isNotEmpty);
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  test(
     'ChatController routes to Groq when the Groq model is selected',
     () async {
       Get.put(GeminiService());
@@ -91,7 +104,7 @@ void main() {
     timeout: const Timeout(Duration(minutes: 3)),
   );
 
-  test('ModelController lists the Groq model', () {
+  test('ModelController lists both Groq models', () {
     expect(
       ModelController.models.containsKey(ModelController.groqModel),
       isTrue,
@@ -99,6 +112,28 @@ void main() {
     expect(
       ModelController.models[ModelController.groqModel],
       'Groq GPT-OSS 120B',
+    );
+    expect(
+      ModelController.models.containsKey(ModelController.groqModelFast),
+      isTrue,
+    );
+    expect(
+      ModelController.models[ModelController.groqModelFast],
+      'Groq GPT-OSS 20B',
+    );
+    expect(ModelController.isGroqModel(ModelController.groqModel), isTrue);
+    expect(
+      ModelController.isGroqModel(ModelController.groqModelFast),
+      isTrue,
+    );
+    // The fallback chain swaps between the two Groq models.
+    expect(
+      ModelController.otherGroqModel(ModelController.groqModel),
+      ModelController.groqModelFast,
+    );
+    expect(
+      ModelController.otherGroqModel(ModelController.groqModelFast),
+      ModelController.groqModel,
     );
   });
 

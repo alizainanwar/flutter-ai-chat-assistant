@@ -60,17 +60,19 @@ class GroqService {
     String pdfMime = 'application/pdf',
     String? modelId,
   }) async {
-    // An explicit model (the fallback path) wins over the sidebar
-    // pick. Fall back to the default Groq model if the selection is
-    // not registered or not a Groq model. Image/PDF attachments are
-    // intentionally ignored here — this model is text-only.
-    final selectedId = modelId ??
-        (Get.isRegistered<ModelController>()
-            ? Get.find<ModelController>().selectedModel.value
-            : ModelController.groqModel);
-    final model = ModelController.isGroqModel(selectedId)
-        ? selectedId
+    // An explicit model (the fallback path) is trusted as-is —
+    // callers only pass ModelController Groq constants. Otherwise
+    // the sidebar pick is used, falling back to the default Groq
+    // model when it is not registered or not a Groq model.
+    // Image/PDF attachments are intentionally ignored here — this
+    // model is text-only.
+    final selectedId = Get.isRegistered<ModelController>()
+        ? Get.find<ModelController>().selectedModel.value
         : ModelController.groqModel;
+    final model = modelId ??
+        (ModelController.isGroqModel(selectedId)
+            ? selectedId
+            : ModelController.groqModel);
     final messages = _toMessages(history)
       ..add({'role': 'user', 'content': message});
     final response = await http

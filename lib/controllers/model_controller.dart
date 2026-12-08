@@ -13,8 +13,21 @@ class ModelController extends GetxController {
   /// 8 Dec 2026.
   static const groqModel = 'openai/gpt-oss-120b';
 
+  /// The fast Groq model (openai/gpt-oss-20b). The owner asked for
+  /// llama-3.1-8b-instant, but a live call on 8 Dec 2026 returned
+  /// 404 model_not_found — Groq shut it down on 16 Aug 2026 and
+  /// recommends gpt-oss-20b as its replacement. Verified live
+  /// 8 Dec 2026.
+  static const groqModelFast = 'openai/gpt-oss-20b';
+
   /// True when [id] is a Groq model (chat goes through GroqService).
-  static bool isGroqModel(String id) => id == groqModel;
+  static bool isGroqModel(String id) =>
+      id == groqModel || id == groqModelFast;
+
+  /// The other Groq model — the first fallback when the selected
+  /// Groq model is limited.
+  static String otherGroqModel(String id) =>
+      id == groqModelFast ? groqModel : groqModelFast;
 
   /// Model id -> short label shown in the picker.
   static const models = {
@@ -22,6 +35,7 @@ class ModelController extends GetxController {
     'gemini-3-flash-preview': 'Flash Preview',
     'gemini-3.5-flash': 'Flash',
     'openai/gpt-oss-120b': 'Groq GPT-OSS 120B',
+    'openai/gpt-oss-20b': 'Groq GPT-OSS 20B',
   };
 
   final _box = GetStorage();
