@@ -9,9 +9,12 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../controllers/model_controller.dart';
 import '../models/chat_message.dart';
 import '../models/chat_session.dart';
+import '../services/ai_fallback.dart';
 import '../services/gemini_service.dart';
+import '../services/groq_service.dart';
 
 /// Holds the chat state.
 /// Day 2: real replies from the Gemini API service.
@@ -20,6 +23,7 @@ import '../services/gemini_service.dart';
 /// title and messages, all saved separately in GetStorage.
 class ChatController extends GetxController {
   final _gemini = Get.find<GeminiService>();
+  final _groq = Get.find<GroqService>();
   final _storage = GetStorage();
 
   static const _sessionsKey = 'chat_sessions';
@@ -569,7 +573,7 @@ class ChatController extends GetxController {
     pendingImage.value = null;
     pendingPdf.value = null;
     pendingPdfName.value = '';
-    // Attachment without a question: ask Gemini to describe it.
+    // Attachment without a question: ask the AI to describe it.
     var prompt = text;
     if (text.isEmpty && image != null) {
       prompt = 'Describe this image in detail.';
@@ -578,7 +582,7 @@ class ChatController extends GetxController {
     }
     final reply = replyTarget.value;
     replyTarget.value = null;
-    // Replying: tell Gemini which message this answers, so the reply
+    // Replying: tell the AI which message this answers, so the reply
     // makes sense. The visible message stays just the user's text.
     if (reply != null) {
       prompt = 'In reply to ${reply.isUser ? 'my earlier message' : 'your message'}: '
@@ -607,11 +611,21 @@ class ChatController extends GetxController {
       ),
     );
     _saveSessions();
-    _askGemini(prompt, history, image, imageMime, pdf);
+    _askAi(prompt, history, image, imageMime, pdf);
   }
 
-  /// Asks Gemini for a reply. Typing indicator stays on until done.
-  Future<void> _askGemini(
+  /// Asks the selected AI for a reply — Groq when the sidebar model
+  /// is a Groq model, Gemini otherwise. If the selected provider hits
+  /// its limit (429) or is overloaded (503), the same request is
+  /// retried once with the other provider (see [askWithFallback]).
+  /// The note below never names a provider — the app must not mention
+  /// Gemini (or any provider) in the user-visible UI.
+  /// Image/PDF context goes through the same send function, so the
+  /// fallback covers it too (Groq answers from the text only).
+  static const fallbackNote =
+      'Switched to the backup model — the first one hit its limit.';
+
+  Future<void> _askAi(
     String text,
     List<ChatMessage> history,
     Uint8List? image,
@@ -620,14 +634,52 @@ class ChatController extends GetxController {
   ) async {
     isTyping.value = true;
     try {
-      final reply = await _gemini.sendMessage(
-        text,
-        history,
-        imageBytes: image,
-        imageMime: imageMime,
-        pdfBytes: pdf,
+      // The model comes from the sidebar picker (ModelController).
+      // Fall back to Gemini when it is not registered.
+      final isGroq = Get.isRegistered<ModelController>() &&
+          ModelController.isGroqModel(
+            Get.find<ModelController>().selectedModel.value,
+          );
+      final reply = await askWithFallback(
+        primary: () => isGroq
+            ? _groq.sendMessage(
+                text,
+                history,
+                imageBytes: image,
+                imageMime: imageMime,
+                pdfBytes: pdf,
+              )
+            : _gemini.sendMessage(
+                text,
+                history,
+                imageBytes: image,
+                imageMime: imageMime,
+                pdfBytes: pdf,
+              ),
+        // Groq selected: retry with the default Gemini lite model.
+        // Gemini selected: retry with the default Groq model.
+        fallback: () => isGroq
+            ? _gemini.sendMessage(
+                text,
+                history,
+                imageBytes: image,
+                imageMime: imageMime,
+                pdfBytes: pdf,
+                modelId: ModelController.defaultModel,
+              )
+            : _groq.sendMessage(
+                text,
+                history,
+                imageBytes: image,
+                imageMime: imageMime,
+                pdfBytes: pdf,
+                modelId: ModelController.groqModel,
+              ),
       );
-      messages.add(ChatMessage(text: reply, isUser: false));
+      final replyText = reply.usedFallback
+          ? '$fallbackNote\n\n${reply.text}'
+          : reply.text;
+      messages.add(ChatMessage(text: replyText, isUser: false));
     } catch (_) {
       messages.add(
         ChatMessage(

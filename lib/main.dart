@@ -9,6 +9,7 @@ import 'controllers/model_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'firebase_options.dart';
 import 'services/gemini_service.dart';
+import 'services/groq_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/auth_gate.dart';
 
@@ -24,6 +25,7 @@ void main() async {
   // Needed before any GetStorage read/write (API key + Day 3 chat history).
   await GetStorage.init();
   Get.put(GeminiService());
+  Get.put(GroqService());
   Get.put(ModelController());
   Get.put(ThemeController());
   Get.put(AuthController());

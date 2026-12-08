@@ -1,16 +1,27 @@
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
-/// Which Gemini model the app talks to. The customer can switch it from
-/// the sidebar — if one model stops answering, another one is one tap away.
+/// Which AI model the app talks to. The customer can switch it from
+/// the sidebar — if one model stops answering, another one is one tap
+/// away. Most options are Gemini models; the Llama one runs on Groq.
 class ModelController extends GetxController {
   static const defaultModel = 'gemini-3.5-flash-lite';
+
+  /// The Groq model (openai/gpt-oss-120b). llama-3.3-70b-versatile
+  /// was shut down by Groq on 16 Aug 2026 — Groq's own deprecation
+  /// page recommends gpt-oss-120b as its replacement. Verified live
+  /// 8 Dec 2026.
+  static const groqModel = 'openai/gpt-oss-120b';
+
+  /// True when [id] is a Groq model (chat goes through GroqService).
+  static bool isGroqModel(String id) => id == groqModel;
 
   /// Model id -> short label shown in the picker.
   static const models = {
     'gemini-3.5-flash-lite': 'Flash Lite',
     'gemini-3-flash-preview': 'Flash Preview',
     'gemini-3.5-flash': 'Flash',
+    'openai/gpt-oss-120b': 'Groq GPT-OSS 120B',
   };
 
   final _box = GetStorage();

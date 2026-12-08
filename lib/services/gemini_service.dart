@@ -32,6 +32,8 @@ class GeminiService {
   /// When [imageBytes] is given, the image is sent together with the text
   /// so Gemini can see it and answer about it. Same for [pdfBytes]:
   /// Gemini reads PDFs sent as inline data (verified live 30 Nov 2026).
+  /// [modelId] forces a Gemini model (the fallback path); otherwise the
+  /// sidebar selection is used.
   Future<String> sendMessage(
     String message,
     List<ChatMessage> history, {
@@ -39,13 +41,15 @@ class GeminiService {
     String imageMime = 'image/jpeg',
     Uint8List? pdfBytes,
     String pdfMime = 'application/pdf',
+    String? modelId,
   }) async {
-    // The model comes from ModelController (the customer can switch it
-    // in the sidebar). Fall back to the default if it is not registered.
-    final modelId = Get.isRegistered<ModelController>()
-        ? Get.find<ModelController>().selectedModel.value
-        : ModelController.defaultModel;
-    final model = GenerativeModel(model: modelId, apiKey: _apiKey);
+    // An explicit model (the fallback path) wins over the sidebar
+    // pick. Fall back to the default if it is not registered.
+    final resolvedModel = modelId ??
+        (Get.isRegistered<ModelController>()
+            ? Get.find<ModelController>().selectedModel.value
+            : ModelController.defaultModel);
+    final model = GenerativeModel(model: resolvedModel, apiKey: _apiKey);
     final chat = model.startChat(history: _toContents(history));
     final Content content;
     final parts = <Part>[TextPart(message)];

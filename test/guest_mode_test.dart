@@ -9,6 +9,7 @@ import 'package:flutter_ai_chat_assistant/controllers/theme_controller.dart';
 import 'package:flutter_ai_chat_assistant/screens/chat_screen.dart';
 import 'package:flutter_ai_chat_assistant/screens/login_screen.dart';
 import 'package:flutter_ai_chat_assistant/services/gemini_service.dart';
+import 'package:flutter_ai_chat_assistant/services/groq_service.dart';
 import 'package:flutter_ai_chat_assistant/widgets/auth_gate.dart';
 import 'package:flutter_ai_chat_assistant/widgets/chat_drawer.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +46,7 @@ void main() {
 
   (AuthController, ChatController) registerControllers() {
     Get.put(GeminiService());
+    Get.put(GroqService());
     Get.put(ModelController());
     Get.put(ThemeController());
     final auth = Get.put(AuthController());
