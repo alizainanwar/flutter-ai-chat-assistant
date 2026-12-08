@@ -111,6 +111,11 @@ class _LoginForm extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: () => auth.sendPasswordReset(),
+            style: TextButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: EdgeInsets.zero,
+              minimumSize: Size.zero,
+            ),
             child: Text(
               'Forgot ?',
               style: TextStyle(color: colors.muted),
@@ -132,7 +137,7 @@ class _LoginForm extends StatelessWidget {
             ),
           );
         }),
-        const SizedBox(height: 32),
+        const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -149,6 +154,11 @@ class _LoginForm extends StatelessWidget {
                 auth.clearError();
                 Get.to(() => const SignUpScreen());
               },
+              style: TextButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+              ),
               child: const Text(
                 'Register',
                 style: TextStyle(
